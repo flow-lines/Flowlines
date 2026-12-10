@@ -1,0 +1,6 @@
+{
+  "name": "FLOW LINES - Supply Solutions & Logistics Services",
+  "description": "Enterprise supply solutions and logistics platform for institutional procurement, humanitarian agencies, and commercial enterprises.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

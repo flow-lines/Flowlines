@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized system administrator profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized procurement staff roster entry keyed by lowercase email or UID",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "isActive": { "type": "boolean" },
+        "addedBy": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "fullName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "ProcurementRequest": {
+      "title": "ProcurementRequest",
+      "description": "Client supply or logistics requisition record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceNumber": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 50 },
+        "organization": { "type": "string", "maxLength": 200 },
+        "serviceId": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "requirements": { "type": "string", "minLength": 5, "maxLength": 5000 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "New",
+            "Under Review",
+            "Awaiting Information",
+            "Quotation Preparation",
+            "Quotation Sent",
+            "Approved",
+            "In Progress",
+            "Completed",
+            "Cancelled",
+            "Rejected"
+          ]
+        },
+        "assignedToName": { "type": "string", "maxLength": 120 },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referenceNumber", "fullName", "email", "phone", "serviceId", "requirements", "status", "createdAt", "updatedAt"]
+    },
+    "RequestActivity": {
+      "title": "RequestActivity",
+      "description": "Audit activity event for a procurement request",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestId": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "newStatus": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "requestId", "actorName", "action", "newStatus", "createdAt"]
+    },
+    "SupplierRecord": {
+      "title": "SupplierRecord",
+      "description": "Vendor or manufacturer application record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceNumber": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "contactName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Pending Review", "Under Assessment", "Approved", "Suspended", "Rejected"] },
+        "reviewNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referenceNumber", "companyName", "contactName", "email", "phone", "status", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Corporate or humanitarian customer organization",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contactName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 50 },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "organizationType": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "contactName", "email", "phone", "organizationType", "createdAt"]
+    },
+    "QuotationRecord": {
+      "title": "QuotationRecord",
+      "description": "Commercial quotation issued to a client",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quoteNumber": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "recipientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "recipientEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "grandTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["Draft", "Sent", "Approved", "Rejected", "Expired"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quoteNumber", "recipientName", "recipientEmail", "currency", "grandTotal", "status", "createdAt", "updatedAt"]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Commercial invoice linked to quotation or order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "recipientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "recipientEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "grandTotal": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "status": { "type": "string", "enum": ["Draft", "Issued", "Paid", "Partially Paid", "Overdue", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "invoiceNumber", "recipientName", "recipientEmail", "currency", "grandTotal", "amountPaid", "status", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Direct inquiry sent via omnichannel contact form",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 240 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 5000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "email", "message", "status", "createdAt"]
+    },
+    "SiteConfigDoc": {
+      "title": "SiteConfigDoc",
+      "description": "Public homepage modules, corporate settings, and bilingual CMS document",
+      "type": "object",
+      "properties": {
+        "docType": { "type": "string", "enum": ["homeModules", "settings", "cmsContent"] },
+        "updatedBy": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docType", "updatedAt"]
+    },
+    "TestimonialRecord": {
+      "title": "TestimonialRecord",
+      "description": "Moderated customer testimonial document",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "rating": { "type": "number" },
+        "commentEn": { "type": "string", "minLength": 3, "maxLength": 1500 },
+        "commentAr": { "type": "string", "minLength": 3, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "clientName", "rating", "commentEn", "commentAr", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Verified system administrators authorized to govern staff and settings"
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Staff allowlist keyed by lowercase institutional/Google email"
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ProcurementRequest" },
+      "description": "Central procurement and logistics requisitions (PII restricted to staff/admins)"
+    },
+    "/requests/{requestId}/activity/{actId}": {
+      "schema": { "$ref": "#/entities/RequestActivity" },
+      "description": "Audit log subcollection scoped to parent requisition"
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/SupplierRecord" },
+      "description": "Supplier and manufacturer qualification applications"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Registered institutional and commercial client organizations"
+    },
+    "/quotations/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuotationRecord" },
+      "description": "Issued commercial quotations with calculated line items"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/InvoiceRecord" },
+      "description": "Invoices linked to approved quotations and payments"
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Incoming omnichannel inquiries routed by desk"
+    },
+    "/siteConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfigDoc" },
+      "description": "Publicly readable modular CMS & corporate configuration documents"
+    },
+    "/testimonials/{testId}": {
+      "schema": { "$ref": "#/entities/TestimonialRecord" },
+      "description": "Client reviews publicly readable only once approved"
+    }
+  }
+}

@@ -1,0 +1,421 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Primitives
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-@.]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'flowlines.pro@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedOwner() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStaff() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())) &&
+        get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.isActive == true
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 2 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.role == 'admin'
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffDoc(data) {
+      return data.keys().hasAll(['id', 'email', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'email', 'fullName', 'role', 'isActive', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 160
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.role in ['admin', 'staff']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequestDoc(data) {
+      return data.keys().hasAll(['id', 'referenceNumber', 'fullName', 'email', 'phone', 'serviceId', 'requirements', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'referenceNumber', 'customerId', 'fullName', 'email', 'phone', 'organization',
+          'serviceId', 'requirements', 'country', 'city', 'deliveryLocation', 'quantity',
+          'unitOfMeasurement', 'requiredDeliveryDate', 'estimatedBudget', 'additionalInstructions',
+          'status', 'assignedTo', 'assignedToName', 'internalNotes', 'attachments', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.referenceNumber is string && data.referenceNumber.size() >= 6 && data.referenceNumber.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 50
+        && data.serviceId is string && data.serviceId.size() >= 2 && data.serviceId.size() <= 60
+        && data.requirements is string && data.requirements.size() >= 5 && data.requirements.size() <= 5000
+        && (!('attachments' in data) || (data.attachments is list && data.attachments.size() <= 20))
+        && data.status in ['New', 'Under Review', 'Awaiting Information', 'Quotation Preparation', 'Quotation Sent', 'Approved', 'In Progress', 'Completed', 'Cancelled', 'Rejected']
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityDoc(data) {
+      return data.keys().hasAll(['id', 'requestId', 'actorName', 'action', 'newStatus', 'createdAt'])
+        && data.keys().hasOnly(['id', 'requestId', 'actorName', 'action', 'previousStatus', 'newStatus', 'notes', 'createdAt'])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.requestId is string && data.requestId.size() >= 2 && data.requestId.size() <= 128
+        && data.actorName is string && data.actorName.size() >= 2 && data.actorName.size() <= 120
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 120
+        && data.newStatus is string && data.newStatus.size() >= 2 && data.newStatus.size() <= 60
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupplierDoc(data) {
+      return data.keys().hasAll(['id', 'referenceNumber', 'companyName', 'contactName', 'email', 'phone', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'referenceNumber', 'companyName', 'contactName', 'email', 'phone', 'country', 'city',
+          'website', 'businessCategories', 'capabilitiesSummary', 'status', 'reviewNotes', 'documents',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.referenceNumber is string && data.referenceNumber.size() >= 6 && data.referenceNumber.size() <= 40
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 200
+        && data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 50
+        && (!('businessCategories' in data) || (data.businessCategories is list && data.businessCategories.size() <= 15))
+        && (!('documents' in data) || (data.documents is list && data.documents.size() <= 20))
+        && data.status in ['Pending Review', 'Under Assessment', 'Approved', 'Suspended', 'Rejected']
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerDoc(data) {
+      return data.keys().hasAll(['id', 'contactName', 'email', 'phone', 'organizationType', 'createdAt'])
+        && data.keys().hasOnly(['id', 'companyName', 'organizationType', 'contactName', 'email', 'phone', 'country', 'city', 'address', 'createdAt'])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 50
+        && data.organizationType is string && data.organizationType.size() <= 60
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidQuotationDoc(data) {
+      return data.keys().hasAll(['id', 'quoteNumber', 'recipientName', 'recipientEmail', 'currency', 'grandTotal', 'status', 'items', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'quoteNumber', 'requestId', 'customerId', 'recipientName', 'recipientEmail', 'recipientCompany',
+          'currency', 'taxRatePercent', 'shippingCost', 'subtotal', 'discountAmount', 'taxAmount', 'grandTotal',
+          'validUntil', 'termsAndConditions', 'paymentTerms', 'status', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.quoteNumber is string && data.quoteNumber.size() >= 6 && data.quoteNumber.size() <= 40
+        && data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120
+        && data.recipientEmail is string && data.recipientEmail.size() >= 5 && data.recipientEmail.size() <= 160
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6
+        && data.grandTotal is number && data.grandTotal >= 0
+        && data.status in ['Draft', 'Sent', 'Approved', 'Rejected', 'Expired']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoiceDoc(data) {
+      return data.keys().hasAll(['id', 'invoiceNumber', 'recipientName', 'recipientEmail', 'currency', 'grandTotal', 'amountPaid', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'invoiceNumber', 'quotationId', 'customerId', 'recipientName', 'recipientEmail', 'recipientCompany',
+          'currency', 'subtotal', 'taxAmount', 'shippingCost', 'grandTotal', 'amountPaid', 'issueDate', 'dueDate',
+          'status', 'paymentReference', 'notes', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 6 && data.invoiceNumber.size() <= 40
+        && data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120
+        && data.recipientEmail is string && data.recipientEmail.size() >= 5 && data.recipientEmail.size() <= 160
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6
+        && data.grandTotal is number && data.grandTotal >= 0
+        && data.amountPaid is number && data.amountPaid >= 0
+        && (!('items' in data) || (data.items is list && data.items.size() <= 100))
+        && data.status in ['Draft', 'Issued', 'Paid', 'Partially Paid', 'Overdue', 'Cancelled']
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactDoc(data) {
+      return data.keys().hasAll(['id', 'fullName', 'email', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'fullName', 'email', 'phone', 'subject', 'message', 'serviceInterest', 'routedTo', 'status', 'createdAt'])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 5000
+        && data.status in ['new', 'reviewed', 'archived']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidSiteConfigDoc(docId, data) {
+      return docId in ['homeModules', 'settings', 'cmsContent']
+        && data.keys().hasAll(['docType', 'payload', 'updatedAt'])
+        && data.keys().hasOnly(['docType', 'payload', 'updatedBy', 'updatedAt'])
+        && data.docType == docId
+        && data.payload is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonialDoc(data) {
+      return data.keys().hasAll(['id', 'clientName', 'rating', 'commentEn', 'commentAr', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'clientName', 'clientRole', 'clientCompany', 'rating', 'commentEn', 'commentAr', 'status', 'createdAt'])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 128
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.commentEn is string && data.commentEn.size() >= 3 && data.commentEn.size() <= 1500
+        && data.commentAr is string && data.commentAr.size() >= 3 && data.commentAr.size() <= 1500
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminDoc(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedOwner() && request.auth.uid == uid)
+          || isAdmin()
+        );
+      allow update: if isValidId(uid)
+        && isAdmin()
+        && isValidAdminDoc(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(uid) && isBootstrappedOwner();
+    }
+
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && isVerifiedUser() && (
+        request.auth.token.email.lower() == staffId || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(staffId)
+        && isAdmin()
+        && isValidStaffDoc(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(staffId)
+        && isAdmin()
+        && isValidStaffDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(staffId) && isAdmin();
+    }
+
+    match /siteConfig/{docId} {
+      allow get: if docId in ['homeModules', 'settings', 'cmsContent'];
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidSiteConfigDoc(docId, incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /requests/{requestId} {
+      allow get: if isValidId(requestId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(requestId)
+        && isStaff()
+        && isValidRequestDoc(incoming())
+        && incoming().id == requestId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isStaff()
+        && isValidRequestDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().referenceNumber == existing().referenceNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          !(existing().status in ['Completed', 'Cancelled', 'Rejected'])
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+
+      match /activity/{actId} {
+        allow get, list: if isStaff();
+        allow create: if isValidId(actId)
+          && isStaff()
+          && exists(/databases/$(database)/documents/requests/$(requestId))
+          && isValidActivityDoc(incoming())
+          && incoming().requestId == requestId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(actId) && isAdmin();
+      }
+    }
+
+    match /suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(supplierId)
+        && isStaff()
+        && isValidSupplierDoc(incoming())
+        && incoming().id == supplierId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(supplierId)
+        && isStaff()
+        && isValidSupplierDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().referenceNumber == existing().referenceNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNotes', 'updatedAt'])
+        );
+      allow delete: if isValidId(supplierId) && isAdmin();
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(customerId)
+        && isStaff()
+        && isValidCustomerDoc(incoming())
+        && incoming().id == customerId;
+      allow update: if isValidId(customerId)
+        && isAdmin()
+        && isValidCustomerDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    match /quotations/{quoteId} {
+      allow get: if isValidId(quoteId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(quoteId)
+        && isStaff()
+        && isValidQuotationDoc(incoming())
+        && incoming().id == quoteId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId)
+        && isStaff()
+        && isValidQuotationDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().quoteNumber == existing().quoteNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'termsAndConditions', 'paymentTerms', 'updatedAt'])
+        );
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(invoiceId)
+        && isStaff()
+        && isValidInvoiceDoc(incoming())
+        && incoming().id == invoiceId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(invoiceId)
+        && isStaff()
+        && isValidInvoiceDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().invoiceNumber == existing().invoiceNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'amountPaid', 'paymentReference', 'notes', 'updatedAt'])
+        );
+      allow delete: if isValidId(invoiceId) && isAdmin();
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(messageId)
+        && isStaff()
+        && isValidContactDoc(incoming())
+        && incoming().id == messageId;
+      allow update: if isValidId(messageId)
+        && isStaff()
+        && isValidContactDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin();
+    }
+
+    match /testimonials/{testId} {
+      allow get: if isValidId(testId) && (existing().status == 'approved' || isStaff());
+      allow list: if (resource.data.status == 'approved') || isStaff();
+      allow create: if isValidId(testId)
+        && isStaff()
+        && isValidTestimonialDoc(incoming())
+        && incoming().id == testId;
+      allow update: if isValidId(testId)
+        && isStaff()
+        && isValidTestimonialDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rating', 'commentEn', 'commentAr']);
+      allow delete: if isValidId(testId) && isAdmin();
+    }
+  }
+}

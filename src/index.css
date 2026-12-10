@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --fl-navy-deep: #06132E;
+    --fl-navy: #08183A;
+    --fl-navy-surface: #0F234B;
+    --fl-cobalt: #1351B4;
+    --fl-porcelain: #F7F9FC;
+    --fl-red: #E52521;
+    --fl-orange: #F57C00;
+    --fl-gold: #F5B400;
+    --fl-emerald: #1EB25A;
+    --fl-sky: #00A4E4;
+
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-arabic: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-chinese: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html[dir="rtl"] {
+    font-family: var(--font-arabic);
+  }
+
+  html[dir="ltr"] {
+    font-family: var(--font-sans);
+  }
+
+  html[lang="zh"] {
+    font-family: var(--font-chinese);
+  }
+
+  /* Refined subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(19, 81, 180, 0.25);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(19, 81, 180, 0.45);
+  }
+}
+
+/* Official Corporate Profile 2027 Editorial Textures & Dual-Theme Surface Accents */
+.fl-dot-grid {
+  background-color: #F7F9FC;
+  background-image: radial-gradient(rgba(8, 24, 58, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.dark .fl-dot-grid {
+  background-color: #101C2C;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.fl-dot-grid-navy {
+  background-color: #08183A;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.fl-spectrum-bar {
+  background: linear-gradient(
+    90deg,
+    #1351B4 0%,
+    #00A4E4 22%,
+    #1EB25A 46%,
+    #F5B400 72%,
+    #F57C00 88%,
+    #E52521 100%
+  );
+}
+
+.fl-spectrum-text {
+  background: linear-gradient(90deg, #E52521 0%, #F57C00 50%, #F5B400 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Ticker Marquee Animations */
+@keyframes marqueeLtr {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes marqueeRtl {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+.animate-marqueeLtr {
+  display: inline-flex;
+  animation: marqueeLtr linear infinite;
+}
+
+.animate-marqueeRtl {
+  display: inline-flex;
+  animation: marqueeRtl linear infinite;
+}
+
+.marquee-pause-on-hover:hover .animate-marqueeLtr,
+.marquee-pause-on-hover:hover .animate-marqueeRtl {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marqueeLtr,
+  .animate-marqueeRtl {
+    animation: none;
+  }
+}
+
+/* Print Styles for Professional Quotations, Corporate Profile & Invoices */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #08183A !important;
+  }
+
+  .no-print, nav, header, footer, .admin-sidebar, .toast-container, button:not(.printable-action) {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .printable-document {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: A4 portrait;
+  }
+}
