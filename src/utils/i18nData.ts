@@ -33,6 +33,13 @@ export const OFFICIAL_CONTACT = {
     crm: 'crm@flowlines.pro',
     general: 'info@flowlines.pro',
   },
+  ceo: {
+    ar: { name: 'سليم العبسي', title: 'المدير التنفيذي (CEO)' },
+    en: { name: 'Saleem Alabsi', title: 'Chief Executive Officer (CEO)' },
+    fr: { name: 'Saleem Alabsi', title: 'Directeur Général (CEO)' },
+    de: { name: 'Saleem Alabsi', title: 'Geschäftsführer (CEO)' },
+    zh: { name: 'Saleem Alabsi', title: '首席执行官 (CEO)' },
+  } as Record<SupportedLanguage, { name: string; title: string }>,
   addressByLang: {
     ar: 'اليمن – عدن – خور مكسر',
     en: 'Khormaksar, Aden, Yemen',

@@ -234,10 +234,13 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
           <div className="grid grid-cols-2 gap-12 mt-14 pt-8 border-t border-gray-300 text-xs text-gray-600">
             <div>
               <p className="font-semibold text-gray-800 mb-8">
-                {isAr ? 'اعتماد الإدارة المالية — فلو لاينز:' : 'FLOW LINES Finance & Billing:'}
+                {isAr ? 'اعتماد الإدارة المالية والتنفيذية — فلو لاينز:' : 'FLOW LINES Executive & Finance Authorization:'}
               </p>
-              <div className="border-b border-gray-400 w-48 mb-1"></div>
-              <p className="text-[11px]">{isAr ? 'التوقيع والختم المالي' : 'Authorized Finance Officer'}</p>
+              <div className="border-b border-gray-400 w-52 mb-1"></div>
+              <p className="text-[11px] font-bold text-gray-800">
+                {isAr ? 'سليم العبسي — المدير التنفيذي (CEO)' : 'Saleem Alabsi — Chief Executive Officer (CEO)'}
+              </p>
+              <p className="text-[10px] text-gray-500">{isAr ? 'التوقيع والختم المالي الرسمي' : 'Authorized Executive & Finance Officer'}</p>
             </div>
             <div className={isAr ? 'text-left' : 'text-right'}>
               <p className="font-semibold text-gray-800 mb-8">

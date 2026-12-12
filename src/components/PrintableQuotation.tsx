@@ -227,8 +227,11 @@ export const PrintableQuotation: React.FC<PrintableQuotationProps> = ({
               <p className="font-semibold text-gray-800 mb-8">
                 {isAr ? 'عن عمليات شركة فلو لاينز:' : 'For FLOW LINES Operations:'}
               </p>
-              <div className="border-b border-gray-400 w-48 mb-1"></div>
-              <p className="text-[11px]">{isAr ? 'مسؤول المشتريات المعتمد' : 'Authorized Procurement Officer'}</p>
+              <div className="border-b border-gray-400 w-52 mb-1"></div>
+              <p className="text-[11px] font-bold text-gray-800">
+                {isAr ? 'سليم العبسي — المدير التنفيذي (CEO)' : 'Saleem Alabsi — Chief Executive Officer (CEO)'}
+              </p>
+              <p className="text-[10px] text-gray-500">{isAr ? 'التوقيع والاعتماد الإداري الرسمي' : 'Authorized Executive Signatory'}</p>
             </div>
             <div className={isAr ? 'text-left' : 'text-right'}>
               <p className="font-semibold text-gray-800 mb-8">

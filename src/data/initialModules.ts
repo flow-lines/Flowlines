@@ -130,10 +130,10 @@ export const INITIAL_MODULES_CONFIG: HomeModulesRegistry = {
   about_directorial: {
     headingEn: 'Who We Are & What Guides Our Work',
     headingAr: 'من نحن وما الذي يوجه عملنا',
-    directorNameEn: 'FLOW LINES Operations',
-    directorNameAr: 'إدارة عمليات فلو لاينز',
-    directorTitleEn: 'Khormaksar, Aden, Yemen',
-    directorTitleAr: 'خور مكسر، عدن، الجمهورية اليمنية',
+    directorNameEn: 'Saleem Alabsi',
+    directorNameAr: 'سليم العبسي',
+    directorTitleEn: 'CEO · FLOW LINES Supply & Logistics',
+    directorTitleAr: 'المدير التنفيذي (CEO) · شركة فلو لاينز',
     directorPhotoUrl: '',
     directorStatementEn:
       'A commercial company specializing in supply solutions and logistics services built around real client needs, operational discipline, and timely fulfillment.',

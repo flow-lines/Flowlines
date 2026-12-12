@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AboutDirectorialSettings } from '../../types/modules';
 import { INITIAL_MODULES_CONFIG } from '../../data/initialModules';
 import { useLanguage } from '../../context/LanguageContext';
-import { OFFICIAL_ABOUT_COPY, SupportedLanguage } from '../../utils/i18nData';
+import { OFFICIAL_ABOUT_COPY, OFFICIAL_CONTACT, SupportedLanguage } from '../../utils/i18nData';
 import { FlowRingsBackdrop } from '../FlowLinesMotif';
 import { FileDown, ArrowRight, ArrowLeft, Compass, Target } from 'lucide-react';
 
@@ -61,14 +61,30 @@ export const AboutDirectorialModule: React.FC<AboutDirectorialModuleProps> = ({
       ? settings.directorStatementEn || settings.directorStatementAr
       : copy.quoteStatement;
 
+  const ceoCopy = OFFICIAL_CONTACT.ceo[language] || OFFICIAL_CONTACT.ceo.en;
+  const isDirectorNameEdited =
+    settings.directorNameEn !== DEFAULT_ABOUT.directorNameEn ||
+    settings.directorNameAr !== DEFAULT_ABOUT.directorNameAr;
+  const isDirectorTitleEdited =
+    settings.directorTitleEn !== DEFAULT_ABOUT.directorTitleEn ||
+    settings.directorTitleAr !== DEFAULT_ABOUT.directorTitleAr;
+
   const directorName =
     language === 'ar'
-      ? settings.directorNameAr || settings.directorNameEn || 'FLOW LINES Operations'
-      : settings.directorNameEn || settings.directorNameAr || 'FLOW LINES Operations';
+      ? (isDirectorNameEdited ? settings.directorNameAr : ceoCopy.name)
+      : language === 'en'
+      ? (isDirectorNameEdited ? settings.directorNameEn : ceoCopy.name)
+      : isDirectorNameEdited
+      ? settings.directorNameEn || settings.directorNameAr
+      : ceoCopy.name;
   const directorTitle =
     language === 'ar'
-      ? settings.directorTitleAr || settings.directorTitleEn || 'Khormaksar, Aden, Yemen'
-      : settings.directorTitleEn || settings.directorTitleAr || 'Khormaksar, Aden, Yemen';
+      ? (isDirectorTitleEdited ? settings.directorTitleAr : ceoCopy.title)
+      : language === 'en'
+      ? (isDirectorTitleEdited ? settings.directorTitleEn : ceoCopy.title)
+      : isDirectorTitleEdited
+      ? settings.directorTitleEn || settings.directorTitleAr
+      : ceoCopy.title;
 
   const profilePdf =
     (settings.profilePdfUrl && settings.profilePdfUrl !== DEFAULT_ABOUT.profilePdfUrl

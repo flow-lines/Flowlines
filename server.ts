@@ -123,7 +123,7 @@ function getInitialDatabase(): DatabaseState {
       {
         id: 'owner-bootstrap',
         email: BOOTSTRAP_ADMIN_EMAIL,
-        fullName: 'المدير التنفيذي — FLOW LINES',
+        fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
         role: 'admin',
         isActive: true,
       },
@@ -409,6 +409,17 @@ function sanitizeAndMigrateDatabase(state: DatabaseState): boolean {
       m.about_directorial.directorPhotoUrl = '';
       dirty = true;
     }
+    if (
+      m.about_directorial &&
+      (m.about_directorial.directorNameEn === 'FLOW LINES Operations' ||
+        m.about_directorial.directorNameEn === 'Eng. Mansoor Al-Hashemi' ||
+        m.about_directorial.directorNameAr === 'إدارة عمليات فلو لاينز' ||
+        m.about_directorial.directorNameAr === 'م. منصور الهاشمي' ||
+        m.about_directorial.profilePdfUrl === '#')
+    ) {
+      m.about_directorial = { ...INITIAL_MODULES_CONFIG.about_directorial };
+      dirty = true;
+    }
     if (m.testimonials_carousel?.items) {
       for (const item of m.testimonials_carousel.items) {
         if (isUnsplashUrl(item.clientPhotoUrl)) {
@@ -469,15 +480,18 @@ function sanitizeAndMigrateDatabase(state: DatabaseState): boolean {
     state.users = [];
     dirty = true;
   }
-  const hasOwner = state.users.some((u) => u.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL);
-  if (!hasOwner) {
+  const existingOwner = state.users.find((u) => u.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL);
+  if (!existingOwner) {
     state.users.unshift({
       id: 'owner-bootstrap',
       email: BOOTSTRAP_ADMIN_EMAIL,
-      fullName: 'المدير التنفيذي — FLOW LINES',
+      fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
       role: 'admin',
       isActive: true,
     });
+    dirty = true;
+  } else if (existingOwner.fullName === 'المدير التنفيذي — FLOW LINES') {
+    existingOwner.fullName = 'سليم العبسي — المدير التنفيذي (CEO)';
     dirty = true;
   }
   // Deactivate legacy passwordless demo users if present
@@ -655,6 +669,7 @@ const rateLimitSubmissions = createRateLimitMiddleware(publicFormRateLimiter, 's
 
 async function sendRawEmail(params: {
   to: string;
+  cc?: string;
   replyTo?: string;
   subject: string;
   text: string;
@@ -691,6 +706,7 @@ async function sendRawEmail(params: {
       await transporter.sendMail({
         from: status.fromAddress,
         to: params.to,
+        ...(params.cc ? { cc: params.cc } : {}),
         replyTo: params.replyTo || user,
         subject: params.subject,
         text: params.text,
@@ -708,6 +724,7 @@ async function sendRawEmail(params: {
         body: JSON.stringify({
           from: status.fromAddress,
           to: [params.to],
+          ...(params.cc ? { cc: [params.cc] } : {}),
           reply_to: params.replyTo || status.fromAddress,
           subject: params.subject,
           text: params.text,
@@ -727,6 +744,7 @@ async function sendRawEmail(params: {
         body: JSON.stringify({
           from: status.fromAddress,
           to: params.to,
+          ...(params.cc ? { cc: params.cc } : {}),
           replyTo: params.replyTo || status.fromAddress,
           subject: params.subject,
           text: params.text,
@@ -777,8 +795,18 @@ async function dispatchTransactionalEmail(options: {
     };
   }
 
+  const primaryInbox =
+    process.env.EMAIL_PRIMARY_INBOX && !process.env.EMAIL_PRIMARY_INBOX.startsWith('MY_')
+      ? process.env.EMAIL_PRIMARY_INBOX
+      : DEFAULT_HOSTINGER_SMTP_USER;
+
+  const shouldCcPrimary =
+    status.provider !== 'smtp' &&
+    primaryInbox.toLowerCase() !== routing.recipient.toLowerCase();
+
   const internalRes = await sendRawEmail({
     to: routing.recipient,
+    ...(shouldCcPrimary ? { cc: primaryInbox } : {}),
     replyTo: options.replyToEmail,
     subject: routing.subject,
     text: options.summaryText,
@@ -883,6 +911,7 @@ app.get('/api/health', (req: Request, res: Response) => {
     version: '1.0.0',
     timestamp: new Date().toISOString(),
     emailProviderConfigured: emailStatus.configured,
+    emailProvider: emailStatus.provider,
   });
 });
 

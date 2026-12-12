@@ -35,7 +35,11 @@ test('Official Aden headquarters contact directory matches Corporate Profile 202
   assert.equal(OFFICIAL_CONTACT.emails.general, 'info@flowlines.pro');
   for (const lang of LANGS) {
     assert.ok(OFFICIAL_CONTACT.addressByLang[lang].trim().length > 4);
+    assert.ok(OFFICIAL_CONTACT.ceo[lang].name.trim().length > 3);
+    assert.ok(OFFICIAL_CONTACT.ceo[lang].title.includes('CEO'));
   }
+  assert.equal(OFFICIAL_CONTACT.ceo.ar.name, 'سليم العبسي');
+  assert.equal(OFFICIAL_CONTACT.ceo.en.name, 'Saleem Alabsi');
 });
 
 test('Hero, Slides, Ticker, About, Sectors, Workflow & Cooperation Principles are populated across all 5 languages', () => {

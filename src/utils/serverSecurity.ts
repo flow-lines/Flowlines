@@ -91,7 +91,7 @@ export function resolveUserRole(
     return {
       authorized: true,
       role: 'admin',
-      fullName: 'المدير التنفيذي — FLOW LINES',
+      fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
       id: 'owner-bootstrap',
     };
   }

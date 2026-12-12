@@ -1,10 +1,9 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { OFFICIAL_ABOUT_COPY, OFFICIAL_COOPERATION_PRINCIPLES } from '../utils/i18nData';
+import { OFFICIAL_ABOUT_COPY, OFFICIAL_CONTACT, OFFICIAL_COOPERATION_PRINCIPLES, SupportedLanguage } from '../utils/i18nData';
 import { BrandImages } from '../assets/images';
 import { FlowRingsBackdrop, SpectrumHairline } from '../components/FlowLinesMotif';
 import { Compass, Target, ArrowRight, ArrowLeft, FileDown } from 'lucide-react';
-import { SupportedLanguage } from '../utils/i18nData';
 
 const PROFILE_PDF_BY_LANG: Record<SupportedLanguage, string> = {
   en: '/assets/aistudio/FLOWLINES_EN_PROFILE_b793f112.pdf',
@@ -30,6 +29,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   const { language, isRtl, t } = useLanguage();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const copy = OFFICIAL_ABOUT_COPY[language] || OFFICIAL_ABOUT_COPY.en;
+  const ceoCopy = OFFICIAL_CONTACT.ceo[language] || OFFICIAL_CONTACT.ceo.en;
   const cooperation = OFFICIAL_COOPERATION_PRINCIPLES[language] || OFFICIAL_COOPERATION_PRINCIPLES.en;
   const profilePdf = PROFILE_PDF_BY_LANG[language] || PROFILE_PDF_BY_LANG.en;
 
@@ -55,8 +55,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
-            <blockquote className="p-6 sm:p-8 bg-white dark:bg-[#17283D] rounded-xl border border-slate-200 dark:border-white/10 shadow-xs text-lg sm:text-xl font-bold text-[#08183A] dark:text-white leading-relaxed">
-              “{copy.quoteStatement}”
+            <blockquote className="p-6 sm:p-8 bg-white dark:bg-[#17283D] rounded-xl border border-slate-200 dark:border-white/10 shadow-xs space-y-4">
+              <p className="text-lg sm:text-xl font-bold text-[#08183A] dark:text-white leading-relaxed">
+                “{copy.quoteStatement}”
+              </p>
+              <footer className="pt-3 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <span className="font-bold text-[#1351B4] dark:text-sky-300">{ceoCopy.name}</span>
+                <span className="text-slate-500 dark:text-slate-400">{ceoCopy.title}</span>
+              </footer>
             </blockquote>
             <div className="flex flex-wrap gap-3">
               <button
