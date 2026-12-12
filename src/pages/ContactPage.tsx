@@ -150,9 +150,10 @@ export const ContactPage: React.FC = () => {
                 <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
                   {t('contact.expectationsText')}
                 </p>
-                {submittedInfo.routedTo && (
-                  <p className="text-xs font-mono text-[#1351B4] dark:text-[#00A4E4]" dir="ltr">
-                    {submittedInfo.routedTo} · {submittedInfo.notice}
+                {submittedInfo.notice && (
+                  <p className="text-xs font-mono text-[#1351B4] dark:text-[#00A4E4]">
+                    {submittedInfo.routedTo ? `${submittedInfo.routedTo} · ` : ''}
+                    {submittedInfo.notice}
                   </p>
                 )}
               </div>
@@ -211,16 +212,16 @@ export const ContactPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {t('contact.emailLabel')}
+                      {language === 'ar' ? 'القسم المختص' : 'Department'}
                     </label>
                     <select
                       value={channel}
                       onChange={(e) => setChannel(e.target.value as 'general' | 'procurement' | 'executive')}
-                      className="w-full px-3 py-2.5 rounded-md border border-slate-300 dark:border-white/15 bg-[#F7F9FC] dark:bg-[#101C2C] text-xs font-mono text-[#08183A] dark:text-white focus:outline-none focus:border-[#1351B4] dark:focus:border-[#00A4E4]"
+                      className="w-full px-3 py-2.5 rounded-md border border-slate-300 dark:border-white/15 bg-[#F7F9FC] dark:bg-[#101C2C] text-xs text-[#08183A] dark:text-white focus:outline-none focus:border-[#1351B4] dark:focus:border-[#00A4E4]"
                     >
-                      <option value="general">info@flowlines.pro — {t('contact.emailLabel')}</option>
-                      <option value="procurement">crm@flowlines.pro — {t('contact.procurementEmailLabel')}</option>
-                      <option value="executive">ceo@flowlines.pro — {t('contact.executiveEmailLabel')}</option>
+                      <option value="general">{language === 'ar' ? 'الاستفسارات العامة' : 'General Inquiries'}</option>
+                      <option value="procurement">{language === 'ar' ? 'إدارة المشتريات والتوريد' : 'Procurement & Supply'}</option>
+                      <option value="executive">{language === 'ar' ? 'مكتب المدير التنفيذي' : 'Executive Office'}</option>
                     </select>
                   </div>
                   <div>

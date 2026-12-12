@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
   ProcurementRequest,
@@ -8,23 +8,14 @@ import {
   InvoiceRecord,
   CompanySettings,
   CMSContent,
-  RequestActivity,
+  ContactMessageRecord,
 } from '../../types';
 import { formatCurrency } from '../../utils/procurementLogic';
-import { StaffDirectoryEntry, BOOTSTRAP_ADMIN_EMAIL } from '../../utils/serverSecurity';
-import {
-  syncSnapshotToFirestore,
-  syncRecordToFirestore,
-  savePublicSiteConfig,
-  upsertFirestoreStaff,
-  deleteFirestoreStaff,
-  listFirestoreStaff,
-  pullCloudOperationsSnapshot,
-  purgeFirestoreIds,
-} from '../../services/firestoreSync';
+import { copyTextWithFallback } from '../../utils/shareUtils';
 import { PrintableQuotation } from '../../components/PrintableQuotation';
 import { PrintableInvoice } from '../../components/PrintableInvoice';
 import { HomePageCustomizer } from '../../components/admin/HomePageCustomizer';
+import { InternalInbox } from '../../components/admin/InternalInbox';
 import {
   LayoutDashboard,
   Inbox,
@@ -35,7 +26,6 @@ import {
   FileEdit,
   Settings as SettingsIcon,
   Shield,
-  Search,
   Plus,
   Printer,
   CheckCircle2,
@@ -43,18 +33,21 @@ import {
   Save,
   RefreshCw,
   LogOut,
-  Mail,
   Download,
   Lock,
   Layers,
   Globe,
-  UserPlus,
   Trash2,
-  MessageSquare,
   ArrowRightLeft,
-  Send,
   FileSpreadsheet,
   AlertTriangle,
+  KeyRound,
+  Database,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
+  Send,
 } from 'lucide-react';
 
 function downloadCsvFile(filename: string, headers: string[], rows: (string | number | null | undefined)[][]) {
@@ -93,17 +86,23 @@ interface AdminPortalProps {
   onNavigateHome: () => void;
 }
 
-interface ContactMessageRecord {
-  id: string;
-  fullName: string;
-  email: string;
-  phone?: string;
-  subject: string;
-  message: string;
-  serviceInterest?: string;
-  routedTo?: string;
-  status: string;
-  createdAt: string;
+interface StorageStatusResponse {
+  supabase: {
+    configured: boolean;
+    connected: boolean;
+    tablesReady: boolean;
+    lastError: string | null;
+    projectHost: string | null;
+  };
+  setupSql: string;
+  counts: {
+    requests: number;
+    customers: number;
+    suppliers: number;
+    quotations: number;
+    invoices: number;
+    messages: number;
+  };
 }
 
 const REQUEST_STATUS_LABELS: Record<string, { ar: string; en: string }> = {
@@ -140,32 +139,48 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const {
     user,
     token,
-    firebaseEmail,
     isAuthenticated,
-    isAdmin,
+    needsSetup,
+    envLocked,
     authLoading,
     authError,
-    signInWithGoogle,
+    setupAdminPassword,
+    loginWithPassword,
+    changeAdminPassword,
     logout,
+    clearAuthError,
     getAuthHeaders,
   } = useAuth();
 
-  // Default Admin Control Panel language is natively Arabic ('ar')
   const [adminLang, setAdminLang] = useState<'ar' | 'en'>('ar');
   const isAr = adminLang === 'ar';
 
   const [activeTab, setActiveTab] = useState<
+    | 'inbox'
     | 'overview'
-    | 'requests'
     | 'customers'
     | 'suppliers'
     | 'quotations'
     | 'invoices'
-    | 'messages'
     | 'modules'
     | 'cms'
     | 'settings'
-  >('overview');
+  >('inbox');
+
+  // Login / First-run setup form state
+  const [loginPassword, setLoginPassword] = useState('');
+  const [setupPassword, setSetupPassword] = useState('');
+  const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
+  const [localAuthError, setLocalAuthError] = useState<string | null>(null);
+
+  // Change password state inside Settings
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmNewPwd, setConfirmNewPwd] = useState('');
+  const [showChangePwd, setShowChangePwd] = useState(false);
+  const [pwdFeedback, setPwdFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [savingPwd, setSavingPwd] = useState(false);
 
   // Operational Data State
   const [stats, setStats] = useState<any>(null);
@@ -175,32 +190,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const [quotations, setQuotations] = useState<QuotationRecord[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [contactMessages, setContactMessages] = useState<ContactMessageRecord[]>([]);
-  const [staffList, setStaffList] = useState<StaffDirectoryEntry[]>([]);
   const [settings, setSettings] = useState<CompanySettings | null>(null);
   const [cmsContent, setCmsContent] = useState<CMSContent | null>(null);
-  const [emailStatus, setEmailStatus] = useState<{
-    configured: boolean;
-    provider: 'resend' | 'webhook' | 'none';
-    fromAddress: string;
-    routingDirectory: { general: string; procurement: string; executive: string };
-  } | null>(null);
+  const [storageStatus, setStorageStatus] = useState<StorageStatusResponse | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
+  const [inboxSelectRequestId, setInboxSelectRequestId] = useState<string | null>(null);
+  const [sqlCopied, setSqlCopied] = useState(false);
+  const [copiedQuoteId, setCopiedQuoteId] = useState<string | null>(null);
 
-  // Selected Items for Modals
-  const [selectedRequest, setSelectedRequest] = useState<ProcurementRequest | null>(null);
-  const [requestActivity, setRequestActivity] = useState<RequestActivity[]>([]);
+  // Modals State
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierRecord | null>(null);
   const [printableQuote, setPrintableQuote] = useState<QuotationRecord | null>(null);
   const [printableInvoice, setPrintableInvoice] = useState<InvoiceRecord | null>(null);
-  const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
-  const [rfqSupplierIds, setRfqSupplierIds] = useState<string[]>([]);
-  const [rfqCustomNote, setRfqCustomNote] = useState('');
-  const [rfqDispatching, setRfqDispatching] = useState(false);
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
   const [clearingDemo, setClearingDemo] = useState(false);
-  const skipNextCloudHydrationRef = useRef(false);
 
   // Create Quotation Modal State
   const [showCreateQuoteModal, setShowCreateQuoteModal] = useState(false);
@@ -232,20 +237,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const [editInvPaymentRef, setEditInvPaymentRef] = useState<string>('');
   const [editInvNotes, setEditInvNotes] = useState<string>('');
 
-  // Staff Management Form State
-  const [staffEmail, setStaffEmail] = useState('');
-  const [staffFullName, setStaffFullName] = useState('');
-  const [staffRole, setStaffRole] = useState<'admin' | 'staff'>('staff');
-
-  // Filters
-  const [requestSearch, setRequestSearch] = useState('');
-  const [requestStatusFilter, setRequestStatusFilter] = useState('all');
-
-  // Status Change Inputs
-  const [targetStatus, setTargetStatus] = useState<string>('');
-  const [statusNotes, setStatusNotes] = useState<string>('');
-  const [assignedStaff, setAssignedStaff] = useState<string>('');
-
   const tStatus = (map: Record<string, { ar: string; en: string }>, key: string) =>
     map[key] ? (isAr ? map[key].ar : map[key].en) : key;
 
@@ -254,36 +245,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     setTimeout(() => setNotification(null), 4500);
   }, []);
 
+  const unreadInboxCount = useMemo(() => {
+    const reqUnread = requests.filter((r) => !r.archived && r.isRead === false).length;
+    const supUnread = suppliers.filter((s) => !s.archived && s.isRead === false).length;
+    const msgUnread = contactMessages.filter((m) => !m.archived && m.isRead === false).length;
+    return reqUnread + supUnread + msgUnread;
+  }, [requests, suppliers, contactMessages]);
+
   const fetchAllData = useCallback(async () => {
     if (!token) return;
     const headers = getAuthHeaders();
     setLoading(true);
     try {
-      // Two-way Firestore sync: hydrate server with any cloud records created in prior sessions
-      if (skipNextCloudHydrationRef.current) {
-        skipNextCloudHydrationRef.current = false;
-      } else {
-        try {
-          const cloudSnapshot = await pullCloudOperationsSnapshot();
-          const hasCloudRecords =
-            cloudSnapshot.requests.length > 0 ||
-            cloudSnapshot.suppliers.length > 0 ||
-            cloudSnapshot.customers.length > 0 ||
-            cloudSnapshot.quotations.length > 0 ||
-            cloudSnapshot.invoices.length > 0 ||
-            cloudSnapshot.contactMessages.length > 0;
-          if (hasCloudRecords) {
-            await fetch('/api/admin/hydrate-from-cloud', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...headers },
-              body: JSON.stringify(cloudSnapshot),
-            });
-          }
-        } catch {
-          // Non-fatal fallback if cloud offline
-        }
-      }
-
       const [
         statsRes,
         reqRes,
@@ -292,10 +265,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         quotRes,
         invRes,
         msgRes,
-        staffRes,
         setRes,
         cmsRes,
-        emailRes,
+        storageRes,
       ] = await Promise.all([
         fetch('/api/stats', { headers }),
         fetch('/api/requests', { headers }),
@@ -304,54 +276,35 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         fetch('/api/quotations', { headers }),
         fetch('/api/invoices', { headers }),
         fetch('/api/contact-messages', { headers }),
-        fetch('/api/auth/staff', { headers }),
         fetch('/api/settings', { headers }),
         fetch('/api/content', { headers }),
-        fetch('/api/email/status', { headers }),
+        fetch('/api/admin/storage-status', { headers }),
       ]);
-
-      const nextSnapshot: any = {};
 
       if (statsRes.ok) setStats(await statsRes.json());
       if (reqRes.ok) {
         const d = await reqRes.json();
         setRequests(d.requests || []);
-        nextSnapshot.requests = d.requests || [];
       }
       if (supRes.ok) {
         const d = await supRes.json();
         setSuppliers(d.suppliers || []);
-        nextSnapshot.suppliers = d.suppliers || [];
       }
       if (custRes.ok) {
         const d = await custRes.json();
         setCustomers(d.customers || []);
-        nextSnapshot.customers = d.customers || [];
       }
       if (quotRes.ok) {
         const d = await quotRes.json();
         setQuotations(d.quotations || []);
-        nextSnapshot.quotations = d.quotations || [];
       }
       if (invRes.ok) {
         const d = await invRes.json();
         setInvoices(d.invoices || []);
-        nextSnapshot.invoices = d.invoices || [];
       }
       if (msgRes.ok) {
         const d = await msgRes.json();
         setContactMessages(d.messages || []);
-        nextSnapshot.contactMessages = d.messages || [];
-      }
-      if (staffRes.ok) {
-        const d = await staffRes.json();
-        const serverStaff: StaffDirectoryEntry[] = d.staff || [];
-        const cloudStaff = await listFirestoreStaff();
-        const mergedMap = new Map<string, StaffDirectoryEntry>();
-        for (const s of [...serverStaff, ...cloudStaff]) {
-          if (s.email) mergedMap.set(s.email.toLowerCase(), s);
-        }
-        setStaffList(Array.from(mergedMap.values()));
       }
       if (setRes.ok) {
         const d = await setRes.json();
@@ -361,12 +314,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         const d = await cmsRes.json();
         setCmsContent(d.content);
       }
-      if (emailRes.ok) {
-        setEmailStatus(await emailRes.json());
+      if (storageRes.ok) {
+        setStorageStatus(await storageRes.json());
       }
-
-      // Sync operational dataset to Cloud Firestore in background
-      syncSnapshotToFirestore(nextSnapshot).catch(() => {});
     } catch (err) {
       console.error('Error fetching admin data:', err);
     } finally {
@@ -379,24 +329,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       fetchAllData();
     }
   }, [isAuthenticated, token, fetchAllData]);
-
-  const openRequestDetail = async (req: ProcurementRequest) => {
-    setSelectedRequest(req);
-    setTargetStatus(req.status);
-    setAssignedStaff(req.assignedTo || '');
-    setStatusNotes('');
-    setRfqSupplierIds([]);
-    setRfqCustomNote('');
-    try {
-      const res = await fetch(`/api/requests/${req.id}`, { headers: getAuthHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        setRequestActivity(data.activity || []);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
 
   const handleDownloadAttachment = async (attachmentId: string, fileName: string, downloadUrl?: string) => {
     const url = downloadUrl || `/api/uploads/${encodeURIComponent(attachmentId)}`;
@@ -425,41 +357,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     }
   };
 
-  const handleUpdateRequestStatus = async () => {
-    if (!selectedRequest) return;
-    try {
-      const res = await fetch(`/api/requests/${selectedRequest.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({
-          status: targetStatus !== selectedRequest.status ? targetStatus : undefined,
-          assignedTo: assignedStaff,
-          internalNotes: statusNotes,
-          actorName: user?.fullName || 'Authorized Staff',
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setSelectedRequest(data.request);
-        await syncRecordToFirestore('requests', data.request.id, data.request);
-        showNotification(
-          isAr
-            ? `تم تحديث الطلب ${data.request.referenceNumber} وحفظه في السحابة بنجاح.`
-            : `Requisition ${data.request.referenceNumber} updated successfully.`
-        );
-        fetchAllData();
-        openRequestDetail(data.request);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.error || 'Failed to update status'}`);
-      }
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
+  const handleOpenCreateQuoteFromRequest = (req: ProcurementRequest) => {
+    setNewQuoteRecipient(req.fullName);
+    setNewQuoteEmail(req.email);
+    setNewQuoteCompany(req.organization || '');
+    setNewQuoteRequestId(req.id);
+    setShowCreateQuoteModal(true);
   };
 
   const handleUpdateSupplierStatus = async (supplierId: string, status: string, reviewNotes: string) => {
@@ -470,11 +373,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
           'Content-Type': 'application/json',
           ...getAuthHeaders(),
         },
-        body: JSON.stringify({ status, reviewNotes }),
+        body: JSON.stringify({ status, reviewNotes, isRead: true }),
       });
       if (res.ok) {
-        const data = await res.json();
-        await syncRecordToFirestore('suppliers', supplierId, data.supplier);
         showNotification(isAr ? 'تم تحديث حالة اعتماد المورد بنجاح.' : 'Supplier status updated.');
         setSelectedSupplier(null);
         fetchAllData();
@@ -499,10 +400,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         body: JSON.stringify({ settings }),
       });
       if (res.ok) {
-        await savePublicSiteConfig('settings', settings);
-        showNotification(
-          isAr ? 'تم حفظ إعدادات الشركة والربط السحابي بنجاح.' : 'Company settings saved successfully.'
-        );
+        showNotification(isAr ? 'تم حفظ إعدادات الشركة بنجاح.' : 'Company settings saved successfully.');
       } else {
         const err = await res.json().catch(() => ({}));
         showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.error || 'Settings save failed'}`);
@@ -524,7 +422,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         body: JSON.stringify({ content: cmsContent }),
       });
       if (res.ok) {
-        await savePublicSiteConfig('cmsContent', cmsContent);
         showNotification(isAr ? 'تم تحديث محتوى الموقع وحفظه بنجاح.' : 'Website CMS content updated successfully.');
       } else {
         const err = await res.json().catch(() => ({}));
@@ -558,9 +455,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
 
       if (res.ok) {
         const data = await res.json();
-        await syncRecordToFirestore('quotations', data.quotation.id, data.quotation);
         setShowCreateQuoteModal(false);
-        setSelectedRequest(null);
         showNotification(
           isAr
             ? `تم إنشاء عرض السعر ${data.quotation.quoteNumber} بنجاح.`
@@ -574,6 +469,42 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       }
     } catch (err: any) {
       showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
+    }
+  };
+
+  const handleMarkQuotationSent = async (qt: QuotationRecord) => {
+    try {
+      const res = await fetch(`/api/quotations/${qt.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ status: 'Sent' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update quotation status');
+      showNotification(
+        isAr
+          ? `تم اعتماد عرض السعر ${qt.quoteNumber} وتحديث حالة الطلب المرتبط إلى (تم إرسال عرض السعر).`
+          : `Quotation ${qt.quoteNumber} marked Sent.`
+      );
+      fetchAllData();
+    } catch (err: any) {
+      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
+    }
+  };
+
+  const handleCopyQuoteSummary = async (qt: QuotationRecord) => {
+    const lines = [
+      `FLOW LINES Supply Solutions — ${qt.quoteNumber}`,
+      `${isAr ? 'العميل:' : 'Client:'} ${qt.recipientName}${qt.recipientCompany ? ` (${qt.recipientCompany})` : ''}`,
+      `${isAr ? 'الإجمالي:' : 'Total:'} ${formatCurrency(qt.grandTotal, qt.currency)}`,
+      `${isAr ? 'صالح حتى:' : 'Valid Until:'} ${qt.validUntil}`,
+      ...qt.items.map((it, i) => `${i + 1}. ${it.description} (${it.quantity} ${it.unit}) — ${formatCurrency(it.lineTotal, qt.currency)}`),
+    ];
+    const ok = await copyTextWithFallback(lines.join('\n'));
+    if (ok) {
+      setCopiedQuoteId(qt.id);
+      showNotification(isAr ? `تم نسخ ملخص العرض ${qt.quoteNumber} لمشاركته مع العميل.` : 'Quotation summary copied.');
+      setTimeout(() => setCopiedQuoteId(null), 2500);
     }
   };
 
@@ -610,7 +541,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to convert to invoice');
-      await syncRecordToFirestore('invoices', data.invoice.id, data.invoice);
       showNotification(
         isAr
           ? `تم تحويل العرض ${qt.quoteNumber} إلى فاتورة رسمية رقم ${data.invoice.invoiceNumber}.`
@@ -658,7 +588,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create invoice');
-      await syncRecordToFirestore('invoices', data.invoice.id, data.invoice);
       setShowCreateInvoiceModal(false);
       setInvRecipientName('');
       setInvRecipientEmail('');
@@ -696,7 +625,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Invoice update failed');
-      await syncRecordToFirestore('invoices', editingInvoice.id, data.invoice);
       setEditingInvoice(null);
       showNotification(
         isAr ? `تم تحديث حالة السداد للفاتورة ${data.invoice.invoiceNumber}.` : 'Invoice payment status updated.'
@@ -707,212 +635,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     }
   };
 
-  const handleUpdateMessageStatus = async (id: string, status: string) => {
-    try {
-      const res = await fetch(`/api/contact-messages/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({ status }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        await syncRecordToFirestore('contactMessages', id, data.message);
-        showNotification(isAr ? 'تم تحديث حالة الرسالة.' : 'Message status updated.');
-        fetchAllData();
-      }
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
-  };
-
-  const handleAddStaffMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/auth/staff', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({
-          email: staffEmail,
-          fullName: staffFullName,
-          role: staffRole,
-          isActive: true,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to add staff member');
-      await upsertFirestoreStaff({
-        email: staffEmail,
-        fullName: staffFullName,
-        role: staffRole,
-        isActive: true,
-      });
-      setStaffEmail('');
-      setStaffFullName('');
-      setStaffRole('staff');
-      showNotification(isAr ? 'تمت إضافة الموظف وتحديث الصلاحيات السحابية.' : 'Staff member added and synced.');
-      fetchAllData();
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
-  };
-
-  const handleToggleStaffActive = async (member: StaffDirectoryEntry) => {
-    if (member.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL) return;
-    try {
-      const res = await fetch('/api/auth/staff', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({
-          email: member.email,
-          fullName: member.fullName,
-          role: member.role,
-          isActive: !member.isActive,
-        }),
-      });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Failed to update staff');
-      }
-      await upsertFirestoreStaff({
-        email: member.email,
-        fullName: member.fullName,
-        role: member.role,
-        isActive: !member.isActive,
-      });
-      showNotification(isAr ? 'تم تحديث حالة صلاحية الموظف.' : 'Staff status updated.');
-      fetchAllData();
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
-  };
-
-  const handleRemoveStaffMember = async (email: string) => {
-    if (email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL) return;
-    try {
-      const res = await fetch(`/api/auth/staff/${encodeURIComponent(email)}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders(),
-      });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Delete failed');
-      }
-      await deleteFirestoreStaff(email);
-      showNotification(isAr ? 'تم سحب صلاحية الحساب بنجاح.' : 'Staff access revoked.');
-      fetchAllData();
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
-  };
-
-  const handleSendQuotationEmail = async (qt: QuotationRecord) => {
-    setSendingEmailId(qt.id);
-    try {
-      const res = await fetch(`/api/quotations/${qt.id}/send-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ language: adminLang }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to dispatch quotation email');
-      await syncRecordToFirestore('quotations', qt.id, data.quotation);
-      if (data.sent) {
-        showNotification(
-          isAr
-            ? `تم إرسال عرض السعر ${qt.quoteNumber} بالبريد الإلكتروني إلى ${qt.recipientEmail}.`
-            : `Quotation ${qt.quoteNumber} emailed to ${qt.recipientEmail}.`
-        );
-      } else {
-        showNotification(
-          isAr
-            ? `تم اعتماد العرض ${qt.quoteNumber} كـ (مُرسل). لتسليم البريد فعلياً أضف بيانات SMTP (هوستنجر) أو مفتاح RESEND_API_KEY.`
-            : `Quotation ${qt.quoteNumber} marked Sent (configure SMTP or RESEND_API_KEY to deliver email).`
-        );
-      }
-      fetchAllData();
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    } finally {
-      setSendingEmailId(null);
-    }
-  };
-
-  const handleSendInvoiceEmail = async (inv: InvoiceRecord) => {
-    setSendingEmailId(inv.id);
-    try {
-      const res = await fetch(`/api/invoices/${inv.id}/send-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ language: adminLang }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to send invoice email');
-      await syncRecordToFirestore('invoices', inv.id, data.invoice);
-      if (data.sent) {
-        showNotification(
-          isAr
-            ? `تم إرسال الفاتورة ${inv.invoiceNumber} بالبريد الإلكتروني إلى ${inv.recipientEmail}.`
-            : `Invoice ${inv.invoiceNumber} emailed to ${inv.recipientEmail}.`
-        );
-      } else {
-        showNotification(
-          isAr
-            ? `تم إصدار الفاتورة ${inv.invoiceNumber}. لتسليم البريد فعلياً أضف بيانات SMTP (هوستنجر) أو مفتاح RESEND_API_KEY.`
-            : `Invoice ${inv.invoiceNumber} issued (configure SMTP or RESEND_API_KEY to deliver email).`
-        );
-      }
-      fetchAllData();
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    } finally {
-      setSendingEmailId(null);
-    }
-  };
-
-  const handleDispatchRfq = async () => {
-    if (!selectedRequest || rfqSupplierIds.length === 0) return;
-    setRfqDispatching(true);
-    try {
-      const res = await fetch(`/api/requests/${selectedRequest.id}/rfq-dispatch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ supplierIds: rfqSupplierIds, customNote: rfqCustomNote }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to dispatch RFQ');
-      if (data.request) {
-        setSelectedRequest(data.request);
-        await syncRecordToFirestore('requests', data.request.id, data.request);
-      }
-      showNotification(
-        isAr
-          ? `تم توجيه طلب التسعير (RFQ) لعدد ${data.dispatchedCount} موردين (${data.emailConfigured ? `تم إرسال ${data.sentCount}` : 'بانتظار إعداد بيانات SMTP أو RESEND_API_KEY للإرسال البريدي'}).`
-          : `RFQ logged for ${data.dispatchedCount} suppliers.`
-      );
-      setRfqSupplierIds([]);
-      setRfqCustomNote('');
-      fetchAllData();
-      if (data.request) openRequestDetail(data.request);
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    } finally {
-      setRfqDispatching(false);
-    }
-  };
-
   const handleExportFullBackup = () => {
     downloadJsonFile(`flowlines-backup-${new Date().toISOString().split('T')[0]}.json`, {
       exportedAt: new Date().toISOString(),
-      exportedBy: user?.email,
+      exportedBy: user?.fullName,
       requests,
       customers,
       suppliers,
@@ -927,7 +653,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
 
   const handleClearDemoData = async () => {
     setClearingDemo(true);
-    skipNextCloudHydrationRef.current = true;
     try {
       const res = await fetch('/api/admin/clear-demo-data', {
         method: 'POST',
@@ -936,31 +661,95 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Cleanup failed');
-      await purgeFirestoreIds({
-        requests: ['req-01', 'req-02'],
-        customers: ['cust-01', 'cust-02'],
-        suppliers: ['sup-01', 'sup-02'],
-        quotations: ['qt-01'],
-        invoices: ['inv-01'],
-        contactMessages: ['msg-01'],
-      });
       setConfirmClearDemo(false);
       showNotification(
         isAr
           ? 'تم حذف السجلات التجريبية وتطهير لوحة التحكم للعمل الفعلي بنجاح.'
-          : 'Demo records removed cleanly across server and cloud database.'
+          : 'Demo records removed cleanly.'
       );
       await fetchAllData();
     } catch (err: any) {
-      skipNextCloudHydrationRef.current = false;
       showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
     } finally {
       setClearingDemo(false);
     }
   };
 
-  // Unauthenticated / Loading Security Gate
-  if (authLoading) {
+  const handleSetupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalAuthError(null);
+    clearAuthError();
+    if (setupPassword.length < 6) {
+      setLocalAuthError(isAr ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.' : 'Password must be at least 6 characters.');
+      return;
+    }
+    if (setupPassword !== setupConfirmPassword) {
+      setLocalAuthError(isAr ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.');
+      return;
+    }
+    const ok = await setupAdminPassword(setupPassword);
+    if (ok) {
+      setSetupPassword('');
+      setSetupConfirmPassword('');
+    }
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalAuthError(null);
+    clearAuthError();
+    if (!loginPassword) {
+      setLocalAuthError(isAr ? 'يرجى إدخال كلمة المرور.' : 'Please enter your password.');
+      return;
+    }
+    const ok = await loginWithPassword(loginPassword);
+    if (ok) {
+      setLoginPassword('');
+    }
+  };
+
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdFeedback(null);
+    if (newPwd.length < 6) {
+      setPwdFeedback({
+        ok: false,
+        text: isAr ? 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.' : 'New password must be at least 6 characters.',
+      });
+      return;
+    }
+    if (newPwd !== confirmNewPwd) {
+      setPwdFeedback({
+        ok: false,
+        text: isAr ? 'تأكيد كلمة المرور الجديدة غير متطابق.' : 'Password confirmation does not match.',
+      });
+      return;
+    }
+    setSavingPwd(true);
+    try {
+      const res = await changeAdminPassword(currentPwd, newPwd);
+      if (res.ok) {
+        setCurrentPwd('');
+        setNewPwd('');
+        setConfirmNewPwd('');
+        setPwdFeedback({
+          ok: true,
+          text: res.message || (isAr ? 'تم تغيير كلمة المرور بنجاح.' : 'Password updated successfully.'),
+        });
+        showNotification(isAr ? 'تم تحديث كلمة مرور لوحة التحكم وحفظها بنجاح.' : 'Admin password updated.');
+      } else {
+        setPwdFeedback({
+          ok: false,
+          text: res.error || (isAr ? 'تعذر تحديث كلمة المرور.' : 'Failed to change password.'),
+        });
+      }
+    } finally {
+      setSavingPwd(false);
+    }
+  };
+
+  // Loading gate
+  if (authLoading && !isAuthenticated) {
     return (
       <div
         dir={isAr ? 'rtl' : 'ltr'}
@@ -969,20 +758,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         <div className="text-center space-y-3 text-xs text-gray-500 dark:text-gray-300">
           <RefreshCw className="w-8 h-8 text-[#2877B8] animate-spin mx-auto" />
           <p className="font-semibold">
-            {isAr ? 'جارٍ التحقق من جلسة المصادقة وصلاحيات الوصول...' : 'Verifying authenticated session...'}
+            {isAr ? 'جارٍ التحقق من بوابة الإدارة...' : 'Connecting to Admin Portal...'}
           </p>
         </div>
       </div>
     );
   }
 
+  // Unauthenticated Password Setup or Login Screen
   if (!isAuthenticated) {
+    const displayedError = localAuthError || authError;
     return (
       <div
         dir={isAr ? 'rtl' : 'ltr'}
         className="min-h-screen flex items-center justify-center p-4 bg-[#F6F8FA] dark:bg-[#101C2C]"
       >
-        <div className="w-full max-w-md p-8 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xl text-center space-y-6">
+        <div className="w-full max-w-md p-7 sm:p-8 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xl space-y-6">
           <div className="flex items-center justify-between">
             <img
               src="/assets/aistudio/20261210_100622______6a343978.png"
@@ -998,55 +789,132 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             </button>
           </div>
 
-          <div className="w-12 h-12 rounded-xl bg-[#101C2C] text-[#2877B8] flex items-center justify-center mx-auto border border-[#243A56]">
-            <Lock className="w-6 h-6" />
-          </div>
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-xl bg-[#101C2C] text-[#2877B8] flex items-center justify-center mx-auto border border-[#243A56]">
+              {needsSetup ? <KeyRound className="w-6 h-6 text-[#149D96]" /> : <Lock className="w-6 h-6" />}
+            </div>
 
-          <div>
             <h2 className="text-xl font-bold text-[#101C2C] dark:text-white">
-              {isAr ? 'تسجيل الدخول إلى بوابة الإدارة والعمليات' : 'FLOW LINES Administrative Portal'}
+              {needsSetup
+                ? isAr
+                  ? 'إعداد كلمة مرور لوحة التحكم لأول مرة'
+                  : 'Set Up Admin Dashboard Password'
+                : isAr
+                ? 'دخول لوحة التحكم — فلو لاينز'
+                : 'FLOW LINES Admin Login'}
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5 leading-relaxed">
-              {isAr
-                ? 'منصة محمية مخصصة لإدارة الطلبات والموردين وعروض الأسعار والفواتير عبر حسابات Google المعتمدة.'
-                : 'Protected operations workspace restricted to authorized FLOW LINES Google accounts.'}
+            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+              {needsSetup
+                ? isAr
+                  ? 'أنشئ كلمة المرور الخاصة بك الآن للدخول إلى صندوق الطلبات وإدارة المنصة. يمكنك تغييرها لاحقاً في أي وقت من الإعدادات.'
+                  : 'Create your administrator password to access the Requests Inbox and platform settings. You can update it anytime inside Settings.'
+                : isAr
+                ? 'أدخل كلمة المرور للوصول إلى صندوق الطلبات والوارد وعروض الأسعار وإدارة المنصة.'
+                : 'Enter your dashboard password to open the Internal Requests Inbox and workspace.'}
             </p>
           </div>
 
-          {authError && (
-            <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-700/40 text-red-700 dark:text-red-300 text-xs text-start space-y-2">
-              <p className="font-semibold">{authError}</p>
-              {firebaseEmail && (
-                <div className="flex items-center justify-between pt-1 border-t border-red-200 dark:border-red-800/50">
-                  <span className="font-mono text-[11px]" dir="ltr">{firebaseEmail}</span>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    className="underline font-bold cursor-pointer"
-                  >
-                    {isAr ? 'تسجيل الخروج' : 'Sign Out'}
-                  </button>
-                </div>
-              )}
+          {displayedError && (
+            <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-700/40 text-red-700 dark:text-red-300 text-xs font-semibold">
+              {displayedError}
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="w-full py-3 px-4 rounded-lg font-bold text-xs bg-[#2877B8] hover:bg-[#1F649E] text-white shadow-sm cursor-pointer transition-colors flex items-center justify-center gap-2.5"
-          >
-            <Shield className="w-4 h-4" />
-            <span>{isAr ? 'تسجيل الدخول عبر حساب Google المعتمد' : 'Sign in with Authorized Google Account'}</span>
-          </button>
+          {needsSetup ? (
+            <form onSubmit={handleSetupSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-200 mb-1.5">
+                  {isAr ? 'كلمة المرور الجديدة (6 أحرف على الأقل)' : 'New Password (min 6 characters)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAuthPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={setupPassword}
+                    onChange={(e) => setSetupPassword(e.target.value)}
+                    placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
+                    className="w-full px-3.5 py-2.5 pe-10 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-[#101C2C] dark:text-white focus:outline-none focus:border-[#2877B8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthPassword((p) => !p)}
+                    className="absolute top-2.5 end-3 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    {showAuthPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            onClick={onNavigateHome}
-            className="text-xs text-gray-500 hover:text-black dark:hover:text-white cursor-pointer"
-          >
-            {isAr ? 'العودة إلى الموقع العام' : 'Return to Public Website'}
-          </button>
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-200 mb-1.5">
+                  {isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}
+                </label>
+                <input
+                  type={showAuthPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={setupConfirmPassword}
+                  onChange={(e) => setSetupConfirmPassword(e.target.value)}
+                  placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-[#101C2C] dark:text-white focus:outline-none focus:border-[#2877B8]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3 px-4 rounded-lg font-bold text-xs bg-[#149D96] hover:bg-[#0F7F7A] text-white shadow-sm cursor-pointer transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>{isAr ? 'حفظ كلمة المرور والدخول الآن' : 'Save Password & Enter'}</span>
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-200 mb-1.5">
+                  {isAr ? 'كلمة مرور لوحة التحكم' : 'Dashboard Password'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAuthPassword ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
+                    className="w-full px-3.5 py-2.5 pe-10 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-[#101C2C] dark:text-white focus:outline-none focus:border-[#2877B8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthPassword((p) => !p)}
+                    className="absolute top-2.5 end-3 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    {showAuthPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3 px-4 rounded-lg font-bold text-xs bg-[#2877B8] hover:bg-[#1F649E] text-white shadow-sm cursor-pointer transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Shield className="w-4 h-4" />
+                <span>{isAr ? 'دخول إلى لوحة التحكم' : 'Sign In to Dashboard'}</span>
+              </button>
+            </form>
+          )}
+
+          <div className="text-center pt-1">
+            <button
+              type="button"
+              onClick={onNavigateHome}
+              className="text-xs text-gray-500 hover:text-black dark:hover:text-white cursor-pointer"
+            >
+              {isAr ? 'العودة إلى الموقع العام' : 'Return to Public Website'}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -1083,7 +951,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         />
       )}
 
-      {/* Top Admin Sub-Header */}
+      {/* Top Admin Header */}
       <header className="bg-[#17283D] text-white border-b border-[#243A56] px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
@@ -1099,8 +967,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             </h1>
             <p className="text-[11px] text-gray-300">
               {isAr
-                ? 'مركز المشتريات والعروض والفواتير وإدارة المنصة السحابية'
-                : 'Procurement Desk & Cloud Operations Registry'}
+                ? 'صندوق الطلبات الداخلي وعروض الأسعار وإدارة المنصة'
+                : 'Internal Requests Inbox, Quotations & Platform Control'}
             </p>
           </div>
         </div>
@@ -1124,16 +992,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
           </button>
 
           <div className="flex items-center gap-2 bg-[#101C2C] px-3 py-1.5 rounded-md border border-[#243A56]">
-            <span className="w-2 h-2 rounded-full bg-[#149D96]" />
-            <span className="font-medium truncate max-w-[130px] sm:max-w-none">{user?.fullName}</span>
-            <span className="bg-[#2877B8]/30 text-[#90CDF4] text-[10px] font-mono px-1.5 py-0.5 rounded">
-              {isAdmin ? (isAr ? 'مدير عام' : 'ADMIN') : isAr ? 'طاقم العمليات' : 'STAFF'}
-            </span>
+            <span className="font-medium truncate max-w-[170px] sm:max-w-none">{user?.fullName || 'Saleem Alabsi'}</span>
           </div>
 
           <button
             type="button"
-            onClick={logout}
+            onClick={async () => {
+              await logout();
+              setActiveTab('inbox');
+            }}
             className="p-1.5 text-gray-300 hover:text-white rounded hover:bg-white/10 transition-colors cursor-pointer"
             title={isAr ? 'تسجيل الخروج' : 'Log Out'}
           >
@@ -1142,19 +1009,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         </div>
       </header>
 
-      {/* Main Admin Workspace */}
+      {/* Main Workspace */}
       <div className="max-w-7xl mx-auto px-3 sm:px-8 py-4 sm:py-8 flex flex-col md:flex-row items-start gap-4 sm:gap-8">
-        {/* Responsive Sidebar */}
+        {/* Sidebar */}
         <aside className="w-full md:w-64 shrink-0 bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] p-2 sm:p-3 shadow-xs">
           <nav className="flex md:flex-col overflow-x-auto md:overflow-x-visible gap-1.5 md:gap-1 text-xs font-medium pb-1 md:pb-0">
             {[
+              {
+                id: 'inbox',
+                icon: <Inbox className="w-4 h-4" />,
+                label: isAr ? 'صندوق الطلبات والوارد' : 'Requests Inbox',
+                count: unreadInboxCount > 0 ? unreadInboxCount : requests.length + suppliers.length + contactMessages.length,
+                highlightUnread: unreadInboxCount > 0,
+              },
               { id: 'overview', icon: <LayoutDashboard className="w-4 h-4" />, label: isAr ? 'نظرة عامة' : 'Overview' },
-              { id: 'requests', icon: <Inbox className="w-4 h-4" />, label: isAr ? 'طلبات التوريد' : 'Requisitions', count: requests.length },
               { id: 'customers', icon: <Users className="w-4 h-4" />, label: isAr ? 'العملاء والجهات' : 'Customers & Orgs', count: customers.length },
-              { id: 'suppliers', icon: <Building2 className="w-4 h-4" />, label: isAr ? 'الموردون' : 'Suppliers', count: suppliers.length },
+              { id: 'suppliers', icon: <Building2 className="w-4 h-4" />, label: isAr ? 'سجل الموردين' : 'Suppliers', count: suppliers.length },
               { id: 'quotations', icon: <FileCheck2 className="w-4 h-4" />, label: isAr ? 'عروض الأسعار' : 'Quotations', count: quotations.length },
               { id: 'invoices', icon: <Receipt className="w-4 h-4" />, label: isAr ? 'الفواتير والتحصيل' : 'Invoices', count: invoices.length },
-              { id: 'messages', icon: <MessageSquare className="w-4 h-4" />, label: isAr ? 'رسائل التواصل' : 'Messages', count: contactMessages.length },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1171,8 +1043,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                 </span>
                 {typeof tab.count === 'number' && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
-                      activeTab === tab.id
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold ${
+                      tab.highlightUnread && activeTab !== tab.id
+                        ? 'bg-[#E52521] text-white'
+                        : activeTab === tab.id
                         ? 'bg-white/20 text-white'
                         : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                     }`}
@@ -1234,7 +1108,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             >
               <span className="flex items-center gap-2.5">
                 <SettingsIcon className="w-4 h-4" />
-                <span>{isAr ? 'الإعدادات والصلاحيات' : 'Settings & Staff'}</span>
+                <span>{isAr ? 'الإعدادات وكلمة المرور' : 'Settings & Password'}</span>
               </span>
             </button>
           </nav>
@@ -1242,7 +1116,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
 
         {/* Main Content */}
         <main className="flex-1 w-full min-w-0 space-y-6">
-          {/* TAB 1: OVERVIEW */}
+          {/* TAB 1 (DEFAULT): UNIFIED INTERNAL REQUESTS INBOX */}
+          {activeTab === 'inbox' && (
+            <InternalInbox
+              adminLang={adminLang}
+              requests={requests}
+              suppliers={suppliers}
+              contactMessages={contactMessages}
+              loading={loading}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              onDownloadAttachment={handleDownloadAttachment}
+              onCreateQuotationFromRequest={handleOpenCreateQuoteFromRequest}
+              onNotification={showNotification}
+              initialSelectRequestId={inboxSelectRequestId}
+              onClearInitialSelection={() => setInboxSelectRequestId(null)}
+            />
+          )}
+
+          {/* TAB 2: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1254,19 +1146,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                     {stats?.totalRequests ?? requests.length}
                   </p>
                   <span className="text-[11px] text-gray-400 mt-1 block">
-                    {isAr ? 'مسجلة في قاعدة البيانات السحابية' : 'Recorded in cloud database'}
+                    {isAr ? 'مسجلة في صندوق الطلبات' : 'Stored in Requests Inbox'}
                   </span>
                 </div>
 
                 <div className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs">
                   <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
-                    {isAr ? 'طلبات جديدة للمراجعة' : 'New / Unreviewed'}
+                    {isAr ? 'غير مقروء في الصندوق' : 'Unread in Inbox'}
                   </span>
                   <p className="font-mono text-2xl font-bold text-[#2877B8] dark:text-[#63B3ED] mt-1">
-                    {stats?.newRequests ?? requests.filter((r) => r.status === 'New').length}
+                    {unreadInboxCount}
                   </p>
                   <span className="text-[11px] text-gray-400 mt-1 block">
-                    {isAr ? 'بانتظار الفرز الأولي' : 'Awaiting initial triage'}
+                    {isAr ? 'طلبات ورسائل بانتظار الفتح' : 'Items awaiting review'}
                   </span>
                 </div>
 
@@ -1325,10 +1217,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                       {isAr ? 'أحدث طلبات التوريد واللوجستيات' : 'Recent Requisitions'}
                     </h3>
                     <button
-                      onClick={() => setActiveTab('requests')}
+                      onClick={() => setActiveTab('inbox')}
                       className="text-xs text-[#2877B8] dark:text-[#63B3ED] hover:underline cursor-pointer"
                     >
-                      {isAr ? 'عرض جميع الطلبات' : 'View All Requisitions'}
+                      {isAr ? 'فتح صندوق الطلبات' : 'Open Requests Inbox'}
                     </button>
                   </div>
 
@@ -1336,7 +1228,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                     {requests.slice(0, 5).map((req) => (
                       <div
                         key={req.id}
-                        onClick={() => openRequestDetail(req)}
+                        onClick={() => {
+                          setInboxSelectRequestId(req.id);
+                          setActiveTab('inbox');
+                        }}
                         className="py-3 flex items-center justify-between gap-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer rounded px-2 transition-colors"
                       >
                         <div>
@@ -1358,140 +1253,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                     ))}
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: REQUESTS MANAGEMENT */}
-          {activeTab === 'requests' && (
-            <div className="space-y-6">
-              <div className="p-4 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] flex flex-wrap items-center justify-between gap-4 text-xs">
-                <div className="flex flex-wrap items-center gap-3 flex-1">
-                  <div className="relative min-w-[220px]">
-                    <Search className="w-4 h-4 text-gray-400 absolute top-2.5 start-2.5" />
-                    <input
-                      type="text"
-                      value={requestSearch}
-                      onChange={(e) => setRequestSearch(e.target.value)}
-                      placeholder={
-                        isAr
-                          ? 'ابحث بالرقم المرجعي أو اسم العميل أو الجهة...'
-                          : 'Search reference, client, organization...'
-                      }
-                      className="w-full ps-8 pe-3 py-2 rounded-md border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-xs"
-                    />
-                  </div>
-
-                  <select
-                    value={requestStatusFilter}
-                    onChange={(e) => setRequestStatusFilter(e.target.value)}
-                    className="px-3 py-2 rounded-md border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-xs"
-                  >
-                    <option value="all">{isAr ? 'جميع الحالات' : 'All Statuses'}</option>
-                    {Object.keys(REQUEST_STATUS_LABELS).map((k) => (
-                      <option key={k} value={k}>
-                        {tStatus(REQUEST_STATUS_LABELS, k)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadCsvFile(
-                        `flowlines-requisitions-${new Date().toISOString().split('T')[0]}.csv`,
-                        ['Reference', 'Client Name', 'Email', 'Phone', 'Organization', 'Category', 'City', 'Country', 'Status', 'Created'],
-                        requests.map((r) => [
-                          r.referenceNumber,
-                          r.fullName,
-                          r.email,
-                          r.phone,
-                          r.organization || '',
-                          r.serviceId,
-                          r.city || '',
-                          r.country || '',
-                          r.status,
-                          r.createdAt,
-                        ])
-                      )
-                    }
-                    className="px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-gray-700 dark:text-gray-200 hover:border-[#2877B8] flex items-center gap-1.5 font-semibold cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#149D96]" />
-                    <span>{isAr ? 'تصدير CSV' : 'Export CSV'}</span>
-                  </button>
-                  <button
-                    onClick={fetchAllData}
-                    disabled={loading}
-                    className="p-2 text-gray-500 hover:text-black dark:hover:text-white rounded border border-[#E3E8ED] dark:border-[#243A56] cursor-pointer"
-                    title={isAr ? 'تحديث البيانات' : 'Refresh'}
-                  >
-                    <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
-                <table className={`w-full ${isAr ? 'text-right' : 'text-left'} text-xs`}>
-                  <thead className="bg-[#101C2C] text-white">
-                    <tr>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'الرقم المرجعي' : 'Reference'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'العميل / الجهة' : 'Client / Org'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'القطاع' : 'Service Category'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'الوجهة' : 'Destination'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'الحالة' : 'Status'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'المسؤول' : 'Assigned Desk'}</th>
-                      <th className="py-3 px-4 font-semibold text-end">{isAr ? 'إجراء' : 'Actions'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-                    {requests
-                      .filter((r) => {
-                        const matchesSearch =
-                          r.referenceNumber.toLowerCase().includes(requestSearch.toLowerCase()) ||
-                          r.fullName.toLowerCase().includes(requestSearch.toLowerCase()) ||
-                          (r.organization && r.organization.toLowerCase().includes(requestSearch.toLowerCase()));
-                        const matchesStatus =
-                          requestStatusFilter === 'all' || r.status === requestStatusFilter;
-                        return matchesSearch && matchesStatus;
-                      })
-                      .map((req) => (
-                        <tr key={req.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-                          <td className="py-3 px-4 font-mono font-bold text-[#2877B8] dark:text-[#63B3ED]">
-                            {req.referenceNumber}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className="font-semibold block text-gray-900 dark:text-white">{req.fullName}</span>
-                            <span className="text-[11px] text-gray-500">{req.organization || req.email}</span>
-                          </td>
-                          <td className="py-3 px-4 text-gray-700 dark:text-gray-300">
-                            {req.serviceId.replace(/_/g, ' ')}
-                          </td>
-                          <td className="py-3 px-4 text-gray-600 dark:text-gray-400">
-                            {req.city || req.country || (isAr ? 'غير محدد' : 'N/A')}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700">
-                              {tStatus(REQUEST_STATUS_LABELS, req.status)}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-gray-500">
-                            {req.assignedToName || (isAr ? 'غير مسند' : 'Unassigned')}
-                          </td>
-                          <td className="py-3 px-4 text-end">
-                            <button
-                              onClick={() => openRequestDetail(req)}
-                              className="px-3 py-1.5 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded text-xs font-semibold cursor-pointer transition-colors"
-                            >
-                              {isAr ? 'إدارة الطلب' : 'Manage'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
               </div>
             </div>
           )}
@@ -1645,8 +1406,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                   </h3>
                   <p className="text-xs text-gray-500">
                     {isAr
-                      ? 'عروض الأسعار الرسمية المفصلة مع إمكانية الطباعة والتحويل المباشر إلى فواتير.'
-                      : 'Official itemized quotations with PDF print and direct invoice conversion.'}
+                      ? 'عروض الأسعار الرسمية المفصلة مع الطباعة كـ PDF ونسخ الملخص والتحويل المباشر إلى فواتير.'
+                      : 'Official itemized quotations with PDF print, summary copy, and invoice conversion.'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1720,20 +1481,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                         </td>
                         <td className="py-3 px-4 text-end">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {qt.status !== 'Sent' && (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkQuotationSent(qt)}
+                                className="px-2.5 py-1 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
+                              >
+                                <Send className="w-3 h-3" />
+                                <span>{isAr ? 'اعتماد وإرسال' : 'Mark Sent'}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
-                              disabled={sendingEmailId === qt.id}
-                              onClick={() => handleSendQuotationEmail(qt)}
-                              className="px-2.5 py-1 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                              title={isAr ? 'إرسال العرض بالبريد للعميل' : 'Email Quotation to Client'}
+                              onClick={() => handleCopyQuoteSummary(qt)}
+                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer"
                             >
-                              <Send className="w-3 h-3" />
-                              <span>{sendingEmailId === qt.id ? '...' : isAr ? 'إرسال' : 'Send'}</span>
+                              {copiedQuoteId === qt.id ? (
+                                <Check className="w-3.5 h-3.5 text-[#1EB25A]" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5 text-[#149D96]" />
+                              )}
+                              <span>{isAr ? 'نسخ الملخص' : 'Copy Summary'}</span>
                             </button>
                             <button
                               onClick={() => handleConvertQuoteToInvoice(qt)}
                               className="px-2.5 py-1 bg-[#149D96]/15 hover:bg-[#149D96]/25 text-[#149D96] dark:text-[#5EEAD4] rounded border border-[#149D96]/30 font-semibold flex items-center gap-1 cursor-pointer"
-                              title={isAr ? 'تحويل عرض السعر إلى فاتورة' : 'Convert to Invoice'}
                             >
                               <ArrowRightLeft className="w-3.5 h-3.5" />
                               <span>{isAr ? 'تحويل لفاتورة' : 'Invoice'}</span>
@@ -1843,16 +1615,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
                             <button
                               type="button"
-                              disabled={sendingEmailId === inv.id}
-                              onClick={() => handleSendInvoiceEmail(inv)}
-                              className="px-2.5 py-1 bg-[#149D96] hover:bg-[#0F7F7A] text-white rounded text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                              title={isAr ? 'إرسال الفاتورة بالبريد' : 'Email Invoice'}
-                            >
-                              <Send className="w-3 h-3" />
-                              <span>{sendingEmailId === inv.id ? '...' : isAr ? 'إرسال' : 'Send'}</span>
-                            </button>
-                            <button
-                              type="button"
                               onClick={() => setPrintableInvoice(inv)}
                               className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer"
                             >
@@ -1881,64 +1643,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             </div>
           )}
 
-          {/* TAB: CONTACT MESSAGES */}
-          {activeTab === 'messages' && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-base font-bold text-[#101C2C] dark:text-white">
-                  {isAr ? 'صندوق رسائل التواصل والاستفسارات' : 'Omnichannel Contact Inbox'}
-                </h3>
-                <p className="text-xs text-gray-500">
-                  {isAr
-                    ? 'متابعة رسائل العملاء الواردة عبر نموذج الاتصال المباشر وتوثيق حالتها.'
-                    : 'Review client contact inquiries and mark triage progress.'}
-                </p>
-              </div>
-              <div className="space-y-3">
-                {contactMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-2.5 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="font-bold text-sm text-[#101C2C] dark:text-white">{msg.subject}</span>
-                        <span className="block text-[11px] text-gray-500 font-mono">
-                          {msg.fullName} · {msg.email} {msg.phone ? `· ${msg.phone}` : ''}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`px-2 py-0.5 rounded font-semibold ${
-                            msg.status === 'resolved'
-                              ? 'bg-emerald-500/20 text-emerald-600'
-                              : 'bg-blue-500/20 text-blue-600'
-                          }`}
-                        >
-                          {msg.status === 'resolved'
-                            ? isAr ? 'تمت المعالجة' : 'Resolved'
-                            : isAr ? 'جديدة' : 'New'}
-                        </span>
-                        {msg.status !== 'resolved' && (
-                          <button
-                            onClick={() => handleUpdateMessageStatus(msg.id, 'resolved')}
-                            className="px-2.5 py-1 rounded bg-[#149D96] text-white font-semibold cursor-pointer"
-                          >
-                            {isAr ? 'إغلاق ومعالجة' : 'Mark Resolved'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed bg-[#F6F8FA] dark:bg-[#101C2C] p-3 rounded-lg">
-                      {msg.message}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB: HOMEPAGE 12-MODULE CUSTOMIZER */}
+          {/* TAB 7: HOMEPAGE 12-MODULE CUSTOMIZER */}
           {activeTab === 'modules' && (
             <HomePageCustomizer
               adminLang={adminLang}
@@ -1947,7 +1652,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             />
           )}
 
-          {/* TAB: WEBSITE CMS */}
+          {/* TAB 8: WEBSITE CMS */}
           {activeTab === 'cms' && cmsContent && (
             <div className="p-6 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-8 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3E8ED] dark:border-[#243A56] pb-4">
@@ -1957,7 +1662,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                   </h3>
                   <p className="text-gray-500">
                     {isAr
-                      ? 'تعديل عناوين الهيرو والرسالة المؤسسية مع الحفظ السحابي الفوري.'
+                      ? 'تعديل عناوين الهيرو والرسالة المؤسسية مع الحفظ الفوري.'
                       : 'Edit corporate statements and homepage hero copy directly.'}
                   </p>
                 </div>
@@ -2043,22 +1748,234 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             </div>
           )}
 
-          {/* TAB: SETTINGS, STAFF PERMISSIONS & CLOUD ARCHITECTURE */}
-          {activeTab === 'settings' && settings && (
+          {/* TAB 9: SETTINGS, CHANGE PASSWORD & SUPABASE PERSISTENCE */}
+          {activeTab === 'settings' && (
             <div className="space-y-6 text-xs">
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-6 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3E8ED] dark:border-[#243A56] pb-4">
+              {/* 1. Change Password Card */}
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E8ED] dark:border-[#243A56] pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#101C2C] dark:text-white">
-                      {isAr ? 'إعدادات الشركة والحوكمة التشغيلية' : 'Company Information & Governance'}
+                    <h3 className="text-base font-bold text-[#101C2C] dark:text-white flex items-center gap-2">
+                      <KeyRound className="w-4 h-4 text-[#2877B8]" />
+                      <span>{isAr ? 'كلمة مرور لوحة التحكم' : 'Admin Dashboard Password'}</span>
                     </h3>
-                    <p className="text-gray-500">
+                    <p className="text-gray-500 mt-0.5">
                       {isAr
-                        ? 'تحديث بيانات المقر الرئيسي والبريد الرسمي ومعايير التشغيل.'
-                        : 'Configure official corporate coordinates and operational parameters.'}
+                        ? 'غيّر كلمة المرور الخاصة بك في أي وقت مع تشفير فوري على الخادم وقاعدة البيانات.'
+                        : 'Change your dashboard password anytime with salted scrypt server hashing.'}
                     </p>
                   </div>
-                  {isAdmin && (
+                </div>
+
+                {envLocked ? (
+                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/40 text-amber-900 dark:text-amber-200">
+                    {isAr
+                      ? 'كلمة المرور تُدار حالياً من متغير البيئة ADMIN_PASSWORD في إعدادات الاستضافة (Render). إذا أردت تغييرها مباشرة من هنا، احذف ADMIN_PASSWORD من Render.'
+                      : 'Password is currently managed by the ADMIN_PASSWORD environment variable. Remove ADMIN_PASSWORD in Render to manage it directly here.'}
+                  </div>
+                ) : (
+                  <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
+                    {pwdFeedback && (
+                      <div
+                        className={`p-3 rounded-lg border font-semibold ${
+                          pwdFeedback.ok
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-700/40 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-700/40 text-red-700 dark:text-red-300'
+                        }`}
+                      >
+                        {pwdFeedback.text}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          {isAr ? 'كلمة المرور الحالية' : 'Current Password'}
+                        </label>
+                        <input
+                          type={showChangePwd ? 'text' : 'password'}
+                          required
+                          value={currentPwd}
+                          onChange={(e) => setCurrentPwd(e.target.value)}
+                          placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
+                          className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          {isAr ? 'كلمة المرور الجديدة' : 'New Password'}
+                        </label>
+                        <input
+                          type={showChangePwd ? 'text' : 'password'}
+                          required
+                          minLength={6}
+                          value={newPwd}
+                          onChange={(e) => setNewPwd(e.target.value)}
+                          placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
+                          className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          {isAr ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'}
+                        </label>
+                        <input
+                          type={showChangePwd ? 'text' : 'password'}
+                          required
+                          minLength={6}
+                          value={confirmNewPwd}
+                          onChange={(e) => setConfirmNewPwd(e.target.value)}
+                          placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
+                          className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showChangePwd}
+                          onChange={(e) => setShowChangePwd(e.target.checked)}
+                        />
+                        <span>{isAr ? 'إظهار كلمات المرور' : 'Show passwords'}</span>
+                      </label>
+
+                      <button
+                        type="submit"
+                        disabled={savingPwd}
+                        className="px-4 py-2 bg-[#149D96] hover:bg-[#0F7F7A] text-white rounded font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>{savingPwd ? '...' : isAr ? 'تحديث كلمة المرور' : 'Update Password'}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+              {/* 2. Supabase Cloud Persistence Status & Setup Guide */}
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E8ED] dark:border-[#243A56] pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#101C2C] dark:text-white flex items-center gap-2">
+                      <Database className="w-4 h-4 text-[#149D96]" />
+                      <span>{isAr ? 'حفظ البيانات الدائم (Supabase Cloud Database)' : 'Supabase Cloud Persistence'}</span>
+                    </h3>
+                    <p className="text-gray-500 mt-0.5">
+                      {isAr
+                        ? 'يحفظ كل الطلبات والموردين وكلمة المرور وعروض الأسعار والمرفقات بشكل دائم لا يضيع عند إعادة تشغيل Render.'
+                        : 'Persists requests, suppliers, password hashes, quotes, and uploads across Render restarts.'}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`px-3 py-1 rounded font-mono text-[11px] font-bold ${
+                      storageStatus?.supabase.configured && storageStatus?.supabase.tablesReady
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                        : storageStatus?.supabase.configured
+                        ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                        : 'bg-slate-200 dark:bg-[#101C2C] text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {storageStatus?.supabase.configured && storageStatus?.supabase.tablesReady
+                      ? isAr
+                        ? 'متصل ويعمل سحابياً'
+                        : 'CONNECTED & ACTIVE'
+                      : storageStatus?.supabase.configured
+                      ? isAr
+                        ? 'بانتظار إنشاء الجدولين في Supabase'
+                        : 'TABLES REQUIRED'
+                      : isAr
+                      ? 'تخزين محلي — بانتظار ربط Supabase'
+                      : 'LOCAL STORAGE — SUPABASE NOT SET'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-2">
+                    <div className="font-bold text-[#101C2C] dark:text-white">
+                      {isAr ? 'خطوات الربط البسيطة (مرة واحدة فقط):' : 'One-Time Connection Steps:'}
+                    </div>
+                    <ol className="list-decimal list-inside space-y-1.5 text-gray-600 dark:text-gray-300 leading-relaxed">
+                      <li>
+                        {isAr
+                          ? 'من مشروعك في Supabase، افتح SQL Editor والصق كود SQL المجاور ثم اضغط Run.'
+                          : 'Open Supabase SQL Editor, paste the SQL snippet, and click Run.'}
+                      </li>
+                      <li>
+                        {isAr ? (
+                          <>
+                            من Supabase ← <strong>Project Settings → API Keys</strong> انسخ <strong>Project URL</strong> و<strong>Secret key</strong> (وليس Publishable key) واستخدمهما كـ:{' '}
+                            <code className="font-mono text-[#2877B8] dark:text-[#63B3ED]">SUPABASE_URL</code> +{' '}
+                            <code className="font-mono text-[#2877B8] dark:text-[#63B3ED]">SUPABASE_SECRET_KEY</code>
+                          </>
+                        ) : (
+                          <>
+                            From Supabase <strong>Project Settings → API Keys</strong>, copy <strong>Project URL</strong> and <strong>Secret key</strong> (not Publishable key) as:{' '}
+                            <code className="font-mono text-[#2877B8] dark:text-[#63B3ED]">SUPABASE_URL</code> +{' '}
+                            <code className="font-mono text-[#2877B8] dark:text-[#63B3ED]">SUPABASE_SECRET_KEY</code>
+                          </>
+                        )}
+                      </li>
+                      <li>
+                        {isAr
+                          ? 'أضف هذين المتغيرين في Render (Environment → Add Environment Variable) واحفظ لتتزامن البيانات تلقائياً.'
+                          : 'Add both variables in Render Environment and save.'}
+                      </li>
+                    </ol>
+                    {storageStatus?.supabase.lastError && (
+                      <p className="text-[11px] font-mono text-amber-600 dark:text-amber-300 pt-1" dir="ltr">
+                        {storageStatus.supabase.lastError}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-[#101C2C] text-slate-200 border border-[#243A56] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[11px] text-[#63B3ED]">Supabase SQL Editor Snippet</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!storageStatus?.setupSql) return;
+                          const ok = await copyTextWithFallback(storageStatus.setupSql);
+                          if (ok) {
+                            setSqlCopied(true);
+                            setTimeout(() => setSqlCopied(false), 2500);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded bg-[#2877B8] hover:bg-[#1F649E] text-white font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        {sqlCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        <span>{sqlCopied ? (isAr ? 'تم النسخ' : 'Copied') : isAr ? 'نسخ الكود' : 'Copy SQL'}</span>
+                      </button>
+                    </div>
+                    <pre
+                      dir="ltr"
+                      className="text-[10px] font-mono text-slate-300 overflow-x-auto max-h-40 whitespace-pre leading-relaxed"
+                    >
+                      {storageStatus?.setupSql || 'Loading SQL setup script...'}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Company Info Settings */}
+              {settings && (
+                <div className="p-6 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-6 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3E8ED] dark:border-[#243A56] pb-4">
+                    <div>
+                      <h3 className="text-base font-bold text-[#101C2C] dark:text-white">
+                        {isAr ? 'بيانات الشركة والمقر الرئيسي' : 'Company Coordinates & Settings'}
+                      </h3>
+                      <p className="text-gray-500">
+                        {isAr
+                          ? 'تحديث بيانات المقر الرئيسي والاتصال المعروضة في الفواتير وعروض الأسعار والموقع.'
+                          : 'Configure official corporate coordinates shown on prints and website.'}
+                      </p>
+                    </div>
                     <button
                       onClick={handleSaveSettings}
                       className="px-4 py-2 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
@@ -2066,232 +1983,66 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                       <Save className="w-4 h-4" />
                       <span>{isAr ? 'حفظ الإعدادات' : 'Save Settings'}</span>
                     </button>
-                  )}
-                </div>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      {isAr ? 'اسم الشركة الرسمي' : 'Company Name'}
-                    </label>
-                    <input
-                      type="text"
-                      disabled={!isAdmin}
-                      value={settings.companyName}
-                      onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
-                      className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      {isAr ? 'البريد العام للشركة' : 'General Email'}
-                    </label>
-                    <input
-                      type="email"
-                      disabled={!isAdmin}
-                      value={settings.contactEmail}
-                      onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
-                      className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      {isAr ? 'بريد مكتب المشتريات (CRM)' : 'Procurement Desk Email'}
-                    </label>
-                    <input
-                      type="email"
-                      disabled={!isAdmin}
-                      value={settings.procurementEmail}
-                      onChange={(e) => setSettings({ ...settings, procurementEmail: e.target.value })}
-                      className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      {isAr ? 'هاتف العمليات المباشر' : 'Operations Phone'}
-                    </label>
-                    <input
-                      type="text"
-                      disabled={!isAdmin}
-                      value={settings.phone}
-                      onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                      className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
-                    />
-                  </div>
-                </div>
-
-                {/* Staff & Permissions Registry */}
-                <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <h4 className="font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                        <UserPlus className="w-4 h-4 text-[#2877B8]" />
-                        <span>{isAr ? 'إدارة فريق العمل والصلاحيات (Google Auth)' : 'Authorized Staff Directory'}</span>
-                      </h4>
-                      <p className="text-[11px] text-gray-500 mt-0.5">
-                        {isAr
-                          ? 'أضف حسابات Google المصرح لها بالدخول إلى لوحة التحكم بدور مدير أو موظف عمليات.'
-                          : 'Authorize verified Google emails for Admin or Operations Staff access.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {isAdmin && (
-                    <form onSubmit={handleAddStaffMember} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                      <input
-                        type="email"
-                        required
-                        dir="ltr"
-                        value={staffEmail}
-                        onChange={(e) => setStaffEmail(e.target.value)}
-                        placeholder="staff@gmail.com"
-                        className="px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
-                      />
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'اسم الشركة الرسمي' : 'Company Name'}
+                      </label>
                       <input
                         type="text"
-                        required
-                        value={staffFullName}
-                        onChange={(e) => setStaffFullName(e.target.value)}
-                        placeholder={isAr ? 'الاسم الوظيفي الكامل' : 'Full Name'}
-                        className="px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
+                        value={settings.companyName}
+                        onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
                       />
-                      <select
-                        value={staffRole}
-                        onChange={(e) => setStaffRole(e.target.value as 'admin' | 'staff')}
-                        className="px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
-                      >
-                        <option value="staff">{isAr ? 'موظف عمليات (Staff)' : 'Operations Staff'}</option>
-                        <option value="admin">{isAr ? 'مدير عام (Admin)' : 'Administrator'}</option>
-                      </select>
-                      <button
-                        type="submit"
-                        className="px-4 py-2 rounded bg-[#149D96] hover:bg-[#0F7F7A] text-white font-semibold cursor-pointer"
-                      >
-                        {isAr ? '+ تخويل حساب جديد' : '+ Authorize Account'}
-                      </button>
-                    </form>
-                  )}
-
-                  <div className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-                    {staffList.map((member) => {
-                      const isOwner = member.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL;
-                      return (
-                        <div
-                          key={member.email}
-                          className="py-2.5 flex flex-wrap items-center justify-between gap-2"
-                        >
-                          <div>
-                            <span className="font-bold text-gray-900 dark:text-white">{member.fullName}</span>
-                            <span className="block font-mono text-[11px] text-gray-500" dir="ltr">
-                              {member.email}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded bg-[#2877B8]/15 text-[#2877B8] dark:text-[#63B3ED] font-mono text-[10px] font-bold uppercase">
-                              {member.role === 'admin' ? (isAr ? 'مدير عام' : 'ADMIN') : isAr ? 'طاقم عمليات' : 'STAFF'}
-                            </span>
-                            {isOwner ? (
-                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-600 text-[10px] font-semibold">
-                                {isAr ? 'المالك الأساسي' : 'Primary Owner'}
-                              </span>
-                            ) : (
-                              isAdmin && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleStaffActive(member)}
-                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
-                                      member.isActive
-                                        ? 'bg-emerald-500/20 text-emerald-600'
-                                        : 'bg-red-500/20 text-red-500'
-                                    }`}
-                                  >
-                                    {member.isActive
-                                      ? isAr ? 'مفعّل' : 'Active'
-                                      : isAr ? 'معطّل' : 'Disabled'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveStaffMember(member.email)}
-                                    className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
-                                    title={isAr ? 'حذف' : 'Remove'}
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Email Delivery Provider Status */}
-                <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-[#2877B8]" />
-                      <span>{isAr ? 'حالة الإرسال البريدي التلقائي (SMTP / Resend / Webhook)' : 'Transactional Email Delivery'}</span>
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                        emailStatus?.configured
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
-                      }`}
-                    >
-                      {emailStatus?.configured
-                        ? `متصل (${emailStatus.provider.toUpperCase()})`
-                        : isAr ? 'قائمة حفظ آمنة (بحاجة لبيانات SMTP أو RESEND)' : 'SAFE QUEUE (UNCONFIGURED)'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono text-gray-600 dark:text-gray-300">
-                    <div className="p-2 rounded bg-white dark:bg-[#17283D] border border-gray-200 dark:border-white/10">
-                      <span className="text-gray-400 block">{isAr ? 'البريد العام' : 'General Desk'}</span>
-                      <span>{emailStatus?.routingDirectory.general || 'info@flowlines.pro'}</span>
                     </div>
-                    <div className="p-2 rounded bg-white dark:bg-[#17283D] border border-gray-200 dark:border-white/10">
-                      <span className="text-gray-400 block">{isAr ? 'المشتريات (CRM)' : 'Procurement / CRM'}</span>
-                      <span>{emailStatus?.routingDirectory.procurement || 'crm@flowlines.pro'}</span>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'البريد العام للشركة' : 'General Email'}
+                      </label>
+                      <input
+                        type="email"
+                        value={settings.contactEmail}
+                        onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
                     </div>
-                    <div className="p-2 rounded bg-white dark:bg-[#17283D] border border-gray-200 dark:border-white/10">
-                      <span className="text-gray-400 block">{isAr ? 'مكتب الإدارة' : 'Executive Office'}</span>
-                      <span>{emailStatus?.routingDirectory.executive || 'ceo@flowlines.pro'}</span>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'بريد المشتريات' : 'Procurement Desk Email'}
+                      </label>
+                      <input
+                        type="email"
+                        value={settings.procurementEmail}
+                        onChange={(e) => setSettings({ ...settings, procurementEmail: e.target.value })}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'هاتف العمليات المباشر' : 'Operations Phone'}
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.phone}
+                        onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
                     </div>
                   </div>
-                </div>
 
-                {/* Firebase Cloud Firestore Status */}
-                <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-gray-800 dark:text-gray-200">
-                      {isAr ? 'مزامنة قاعدة البيانات السحابية (Cloud Firestore & Firebase Auth)' : 'Cloud Firestore Synchronization'}
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/20 text-emerald-600">
-                      {isAr ? 'متصل ونشط' : 'ACTIVE'}
-                    </span>
-                  </div>
-                  <p className="text-gray-500 text-[11px]">
-                    {isAr
-                      ? 'جميع الطلبات والموردين وعروض الأسعار والفواتير وإعدادات الواجهة مزامنة ثنائياً ومحمية بقواعد Firestore Rules.'
-                      : 'Requests, suppliers, quotations, invoices, and modular settings sync two-way with Firebase Auth & Firestore Security Rules.'}
-                  </p>
-                </div>
-
-                {/* Live Launch & Data Backup Tools */}
-                {isAdmin && (
+                  {/* Live Launch & Data Backup Tools */}
                   <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-700/40 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <h4 className="font-bold text-[#101C2C] dark:text-amber-200 flex items-center gap-2">
                           <AlertTriangle className="w-4 h-4 text-[#D99A3B]" />
-                          <span>{isAr ? 'أدوات الانطلاق الفعلي والنسخ الاحتياطي (Live Launch)' : 'Live Launch & Data Management Tools'}</span>
+                          <span>{isAr ? 'أدوات الانطلاق الفعلي والنسخ الاحتياطي' : 'Live Launch & Data Backup'}</span>
                         </h4>
                         <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5">
                           {isAr
-                            ? 'نزّل نسخة احتياطية كاملة قبل التشغيل، أو احذف السجلات التجريبية للبدء ببيانات عملاء وموردين حقيقية 100%.'
+                            ? 'نزّل نسخة احتياطية كاملة بصيغة JSON، أو احذف بيانات العينة التجريبية للبدء بالطلبات الحقيقية فقط.'
                             : 'Download a full JSON backup or clear initial sample records before going live.'}
                         </p>
                       </div>
@@ -2321,8 +2072,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                       <div className="p-3 rounded-lg bg-white dark:bg-[#17283D] border border-red-300 dark:border-red-700/50 flex flex-wrap items-center justify-between gap-3">
                         <span className="text-red-700 dark:text-red-300 font-semibold">
                           {isAr
-                            ? 'هل أنت متأكد من حذف بيانات العينة الافتراضية (الطلبات/الموردين/العروض التجريبية) مع الإبقاء على بياناتك الفعلية؟'
-                            : 'Confirm deleting seeded sample records while keeping any real operational entries?'}
+                            ? 'هل أنت متأكد من حذف بيانات العينة الافتراضية مع الإبقاء على طلباتك الفعلية؟'
+                            : 'Confirm deleting seeded sample records while keeping real entries?'}
                         </span>
                         <div className="flex items-center gap-2">
                           <button
@@ -2345,282 +2096,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                       </div>
                     )}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
         </main>
       </div>
-
-      {/* REQUEST DETAIL & STATUS MANAGEMENT MODAL */}
-      {selectedRequest && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-3xl bg-white dark:bg-[#17283D] text-[#17212B] dark:text-white rounded-xl shadow-2xl border border-[#E3E8ED] dark:border-[#243A56] p-6 sm:p-8 space-y-6 my-8 max-h-[88vh] overflow-y-auto text-xs">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E3E8ED] dark:border-[#243A56]">
-              <div>
-                <span className="font-mono text-sm font-bold text-[#2877B8] dark:text-[#63B3ED]">
-                  {selectedRequest.referenceNumber}
-                </span>
-                <h3 className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
-                  {isAr ? 'تفاصيل طلب التوريد وإدارة مسار التنفيذ' : 'Requisition Details & Workflow Control'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedRequest(null)}
-                className="p-1.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer"
-              >
-                <XCircle className="w-5 h-5 text-gray-500" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <span className="text-gray-400 block text-[11px]">{isAr ? 'العميل والبريد الإلكتروني' : 'Client & Email'}</span>
-                <span className="font-semibold">
-                  {selectedRequest.fullName} ({selectedRequest.email})
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-400 block text-[11px]">{isAr ? 'الجهة / المؤسسة' : 'Organization'}</span>
-                <span className="font-semibold">{selectedRequest.organization || (isAr ? 'غير محدد' : 'Not specified')}</span>
-              </div>
-              <div>
-                <span className="text-gray-400 block text-[11px]">{isAr ? 'القطاع' : 'Category'}</span>
-                <span className="font-semibold">{selectedRequest.serviceId.replace(/_/g, ' ')}</span>
-              </div>
-              <div>
-                <span className="text-gray-400 block text-[11px]">{isAr ? 'موقع التسليم' : 'Delivery Location'}</span>
-                <span className="font-semibold">
-                  {selectedRequest.deliveryLocation || `${selectedRequest.city || ''}, ${selectedRequest.country || ''}`}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-lg bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-2">
-              <div>
-                <span className="text-gray-400 block text-[11px] mb-1 font-bold uppercase">
-                  {isAr ? 'تفاصيل المتطلبات والمواصفات الفنية' : 'Detailed Requisition Requirements'}
-                </span>
-                <p className="text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-line">
-                  {selectedRequest.requirements}
-                </p>
-              </div>
-              {selectedRequest.additionalInstructions && (
-                <div className="pt-2 border-t border-[#E3E8ED] dark:border-[#243A56]">
-                  <span className="text-[#2877B8] dark:text-[#63B3ED] block text-[11px] mb-1 font-bold">
-                    {isAr ? 'مواصفات تقنية وتعليمات إضافية' : 'Technical Specifications & Notes'}
-                  </span>
-                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line font-mono text-[11px]">
-                    {selectedRequest.additionalInstructions}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Uploaded Attachments */}
-            {Array.isArray(selectedRequest.attachments) && selectedRequest.attachments.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-gray-500 font-bold block text-[11px]">
-                  {isAr ? 'المرفقات والملفات المرفوعة' : 'Uploaded Attachments'}
-                </span>
-                <div className="space-y-1.5">
-                  {selectedRequest.attachments.map((att) => (
-                    <div
-                      key={att.id}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56]"
-                    >
-                      <span className="truncate font-mono text-[11px]">
-                        {att.fileName} ({Math.max(1, Math.round((att.fileSize || 0) / 1024))} KB)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadAttachment(att.id, att.fileName, att.downloadUrl)}
-                        className="px-2.5 py-1 rounded bg-[#2877B8] hover:bg-[#1F649E] text-white font-semibold flex items-center gap-1 cursor-pointer shrink-0"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>{isAr ? 'تنزيل' : 'Download'}</span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Workflow Control Box */}
-            <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-4">
-              <h4 className="font-bold text-sm text-[#2877B8] dark:text-[#63B3ED]">
-                {isAr ? 'تحديث حالة الطلب وإسناد المسؤول' : 'Update Requisition Status & Assignment'}
-              </h4>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-gray-600 dark:text-gray-400 mb-1 font-medium">
-                    {isAr ? 'الحالة الجديدة' : 'New Status'}
-                  </label>
-                  <select
-                    value={targetStatus}
-                    onChange={(e) => setTargetStatus(e.target.value)}
-                    className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
-                  >
-                    {Object.keys(REQUEST_STATUS_LABELS).map((k) => (
-                      <option key={k} value={k}>
-                        {tStatus(REQUEST_STATUS_LABELS, k)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-gray-600 dark:text-gray-400 mb-1 font-medium">
-                    {isAr ? 'الموظف المسؤول' : 'Assigned Staff'}
-                  </label>
-                  <select
-                    value={assignedStaff}
-                    onChange={(e) => setAssignedStaff(e.target.value)}
-                    className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
-                  >
-                    <option value="">{isAr ? 'غير مسند' : 'Unassigned'}</option>
-                    {staffList.map((member) => (
-                      <option key={member.email} value={member.id || member.email}>
-                        {member.fullName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-gray-600 dark:text-gray-400 mb-1 font-medium">
-                  {isAr ? 'ملاحظات العمليات الداخلية (تُسجل في سجل التدقيق)' : 'Internal Operations Notes'}
-                </label>
-                <input
-                  type="text"
-                  value={statusNotes}
-                  onChange={(e) => setStatusNotes(e.target.value)}
-                  placeholder={isAr ? 'مثال: تم التحقق من توافر الأصناف ومراسلة المورد.' : 'e.g. Sourcing options assessed.'}
-                  className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
-                />
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCreateQuoteModal(true);
-                    setNewQuoteRecipient(selectedRequest.fullName);
-                    setNewQuoteEmail(selectedRequest.email);
-                    setNewQuoteCompany(selectedRequest.organization || '');
-                    setNewQuoteRequestId(selectedRequest.id);
-                  }}
-                  className="px-4 py-2 bg-[#149D96] hover:bg-[#0F7F7A] text-white rounded font-semibold cursor-pointer"
-                >
-                  {isAr ? 'إنشاء عرض سعر للطلب' : 'Create Quotation'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUpdateRequestStatus}
-                  className="px-4 py-2 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold cursor-pointer"
-                >
-                  {isAr ? 'حفظ الحالة والملاحظات' : 'Save Status & Notes'}
-                </button>
-              </div>
-            </div>
-
-            {/* Supplier RFQ Dispatch Box */}
-            <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-bold text-sm text-[#149D96] flex items-center gap-2">
-                  <Send className="w-4 h-4" />
-                  <span>{isAr ? 'إرسال طلب تسعير للموردين (Supplier RFQ)' : 'Dispatch RFQ to Suppliers'}</span>
-                </h4>
-                <span className="text-[11px] text-gray-500 font-mono">
-                  {rfqSupplierIds.length} {isAr ? 'محدد' : 'selected'}
-                </span>
-              </div>
-
-              {suppliers.length === 0 ? (
-                <p className="text-[11px] text-gray-500">
-                  {isAr ? 'لا يوجد موردون مسجلون حالياً.' : 'No registered suppliers available.'}
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-1">
-                  {suppliers.map((sup) => {
-                    const checked = rfqSupplierIds.includes(sup.id);
-                    return (
-                      <label
-                        key={sup.id}
-                        className={`flex items-center justify-between gap-2 p-2 rounded border cursor-pointer text-[11px] ${
-                          checked
-                            ? 'border-[#149D96] bg-[#149D96]/10 text-[#101C2C] dark:text-white font-semibold'
-                            : 'border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setRfqSupplierIds((prev) =>
-                                prev.includes(sup.id) ? prev.filter((id) => id !== sup.id) : [...prev, sup.id]
-                              )
-                            }
-                          />
-                          <span className="truncate">{sup.companyName}</span>
-                        </span>
-                        <span className="text-[10px] font-mono text-gray-400 shrink-0">{sup.status}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={rfqCustomNote}
-                  onChange={(e) => setRfqCustomNote(e.target.value)}
-                  placeholder={isAr ? 'ملاحظات أو مهلة تقديم عرض المورد (اختياري)...' : 'Supplier RFQ deadline / specification note...'}
-                  className="flex-1 px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
-                />
-                <button
-                  type="button"
-                  disabled={rfqDispatching || rfqSupplierIds.length === 0}
-                  onClick={handleDispatchRfq}
-                  className="px-4 py-2 rounded bg-[#149D96] hover:bg-[#0F7F7A] text-white font-semibold cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{rfqDispatching ? '...' : isAr ? 'إرسال طلب التسعير (RFQ)' : 'Send RFQ'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Audit Trail */}
-            <div>
-              <h4 className="font-bold text-gray-700 dark:text-gray-300 uppercase text-[11px] mb-3">
-                {isAr ? 'سجل الإجراءات والتدقيق' : 'Activity Audit Log'}
-              </h4>
-              <div className="space-y-2">
-                {requestActivity.map((act) => (
-                  <div
-                    key={act.id}
-                    className="p-2.5 rounded bg-gray-50 dark:bg-[#101C2C] flex items-center justify-between gap-2 text-[11px]"
-                  >
-                    <div>
-                      <span className="font-semibold text-gray-900 dark:text-white">
-                        {act.actorName}: {act.action} ({tStatus(REQUEST_STATUS_LABELS, act.newStatus)})
-                      </span>
-                      <p className="text-gray-500 mt-0.5">{act.notes}</p>
-                    </div>
-                    <span className="text-gray-400 font-mono text-[10px] shrink-0">
-                      {new Date(act.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* SUPPLIER EVALUATION MODAL */}
       {selectedSupplier && (

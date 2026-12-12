@@ -632,67 +632,6 @@
       }
     ]
   },
-  "users": [
-    {
-      "id": "owner-bootstrap",
-      "email": "flowlines.pro@gmail.com",
-      "fullName": "المدير التنفيذي — FLOW LINES",
-      "role": "admin",
-      "isActive": true
-    },
-    {
-      "id": "user-admin-01",
-      "email": "admin@flowlines.pro",
-      "fullName": "Operations Director",
-      "role": "admin",
-      "isActive": false
-    },
-    {
-      "id": "user-staff-01",
-      "email": "staff@flowlines.pro",
-      "fullName": "Procurement Specialist",
-      "role": "staff",
-      "isActive": false
-    }
-  ],
-  "customers": [
-    {
-      "id": "cust-01",
-      "companyName": "Regional Aid Logistics Bureau",
-      "organizationType": "humanitarian",
-      "contactName": "Nadia Karim",
-      "email": "n.karim@aidbureau.org",
-      "phone": "+971 50 234 5678",
-      "country": "Jordan",
-      "city": "Amman",
-      "address": "Al-Madina Al-Munawwara St, Bldg 42",
-      "createdAt": "2026-10-28T09:15:00Z"
-    },
-    {
-      "id": "cust-02",
-      "companyName": "Trans-Gulf Contracting LLC",
-      "organizationType": "commercial",
-      "contactName": "Tariq Mansoor",
-      "email": "tmansoor@tg-contracting.com",
-      "phone": "+971 55 987 6543",
-      "country": "United Arab Emirates",
-      "city": "Dubai",
-      "address": "Al Quoz Industrial 3",
-      "createdAt": "2026-11-01T14:30:00Z"
-    },
-    {
-      "id": "cust-1793842696320",
-      "companyName": "Gulf Humanitarian Relief Org",
-      "organizationType": "commercial",
-      "contactName": "Farhan Al-Khatib",
-      "email": "farhan.k@gulf-relief.org",
-      "phone": "+971 50 765 4321",
-      "country": "",
-      "city": "",
-      "address": "",
-      "createdAt": "2026-11-05T01:38:16.320Z"
-    }
-  ],
   "requests": [
     {
       "id": "req-1796797322335",
@@ -727,7 +666,10 @@
         }
       ],
       "createdAt": "2026-12-09T06:22:02.335Z",
-      "updatedAt": "2026-12-09T06:22:02.335Z"
+      "updatedAt": "2026-12-09T06:22:02.335Z",
+      "isRead": false,
+      "starred": false,
+      "archived": false
     },
     {
       "id": "req-1793842696321",
@@ -753,7 +695,10 @@
       "internalNotes": "",
       "attachments": [],
       "createdAt": "2026-11-05T01:38:16.321Z",
-      "updatedAt": "2026-11-05T01:38:16.321Z"
+      "updatedAt": "2026-11-05T01:38:16.321Z",
+      "isRead": true,
+      "starred": false,
+      "archived": false
     },
     {
       "id": "req-01",
@@ -787,7 +732,10 @@
         }
       ],
       "createdAt": "2026-11-02T09:45:00Z",
-      "updatedAt": "2026-11-03T11:20:00Z"
+      "updatedAt": "2026-11-03T11:20:00Z",
+      "isRead": true,
+      "starred": false,
+      "archived": false
     },
     {
       "id": "req-02",
@@ -813,7 +761,10 @@
       "internalNotes": "Verifying cable specifications with local distributor stock.",
       "attachments": [],
       "createdAt": "2026-11-03T15:10:00Z",
-      "updatedAt": "2026-11-03T16:00:00Z"
+      "updatedAt": "2026-11-03T16:00:00Z",
+      "isRead": true,
+      "starred": false,
+      "archived": false
     }
   ],
   "requestActivity": [
@@ -878,6 +829,44 @@
       "createdAt": "2026-12-09T06:22:02.335Z"
     }
   ],
+  "customers": [
+    {
+      "id": "cust-01",
+      "companyName": "Regional Aid Logistics Bureau",
+      "organizationType": "humanitarian",
+      "contactName": "Nadia Karim",
+      "email": "n.karim@aidbureau.org",
+      "phone": "+971 50 234 5678",
+      "country": "Jordan",
+      "city": "Amman",
+      "address": "Al-Madina Al-Munawwara St, Bldg 42",
+      "createdAt": "2026-10-28T09:15:00Z"
+    },
+    {
+      "id": "cust-02",
+      "companyName": "Trans-Gulf Contracting LLC",
+      "organizationType": "commercial",
+      "contactName": "Tariq Mansoor",
+      "email": "tmansoor@tg-contracting.com",
+      "phone": "+971 55 987 6543",
+      "country": "United Arab Emirates",
+      "city": "Dubai",
+      "address": "Al Quoz Industrial 3",
+      "createdAt": "2026-11-01T14:30:00Z"
+    },
+    {
+      "id": "cust-1793842696320",
+      "companyName": "Gulf Humanitarian Relief Org",
+      "organizationType": "commercial",
+      "contactName": "Farhan Al-Khatib",
+      "email": "farhan.k@gulf-relief.org",
+      "phone": "+971 50 765 4321",
+      "country": "",
+      "city": "",
+      "address": "",
+      "createdAt": "2026-11-05T01:38:16.320Z"
+    }
+  ],
   "suppliers": [
     {
       "id": "sup-01",
@@ -906,7 +895,10 @@
         }
       ],
       "createdAt": "2026-10-25T10:45:00Z",
-      "updatedAt": "2026-10-26T09:30:00Z"
+      "updatedAt": "2026-10-26T09:30:00Z",
+      "isRead": true,
+      "starred": false,
+      "archived": false
     },
     {
       "id": "sup-02",
@@ -927,7 +919,10 @@
       "reviewNotes": "",
       "documents": [],
       "createdAt": "2026-11-04T08:15:00Z",
-      "updatedAt": "2026-11-04T08:15:00Z"
+      "updatedAt": "2026-11-04T08:15:00Z",
+      "isRead": false,
+      "starred": false,
+      "archived": false
     }
   ],
   "quotations": [
@@ -1050,6 +1045,47 @@
       "updatedAt": "2026-11-03T17:00:00Z"
     }
   ],
+  "uploads": [
+    {
+      "id": "upl-1796797315006-bji5z",
+      "storedFileName": "upl-1796797315006-bji5z_test-boq.pdf",
+      "fileName": "test-boq.pdf",
+      "fileSize": 303,
+      "fileType": "application/pdf",
+      "uploadedAt": "2026-12-09T06:21:55.007Z"
+    },
+    {
+      "id": "upl-1796797220135-ug1g4",
+      "storedFileName": "upl-1796797220135-ug1g4_Test_BOQ.pdf",
+      "fileName": "Test_BOQ.pdf",
+      "fileSize": 29,
+      "fileType": "application/pdf",
+      "uploadedAt": "2026-12-09T06:20:20.135Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "owner-bootstrap",
+      "email": "flowlines.pro@gmail.com",
+      "fullName": "سليم العبسي — المدير التنفيذي (CEO)",
+      "role": "admin",
+      "isActive": true
+    },
+    {
+      "id": "user-admin-01",
+      "email": "admin@flowlines.pro",
+      "fullName": "Operations Director",
+      "role": "admin",
+      "isActive": false
+    },
+    {
+      "id": "user-staff-01",
+      "email": "staff@flowlines.pro",
+      "fullName": "Procurement Specialist",
+      "role": "staff",
+      "isActive": false
+    }
+  ],
   "homeModules": {
     "modulesOrder": [
       {
@@ -1084,12 +1120,12 @@
       },
       {
         "id": "testimonials_carousel",
-        "enabled": true,
+        "enabled": false,
         "order": 7
       },
       {
         "id": "brand_partners",
-        "enabled": true,
+        "enabled": false,
         "order": 8
       },
       {
@@ -1208,44 +1244,44 @@
       ]
     },
     "about_directorial": {
-      "headingEn": "Executive Leadership & Operational Mandate",
-      "headingAr": "القيادة التشغيلية والميثاق المؤسسي",
-      "directorNameEn": "Eng. Mansoor Al-Hashemi",
-      "directorNameAr": "م. منصور الهاشمي",
-      "directorTitleEn": "Managing Director & Operations Head",
-      "directorTitleAr": "المدير التنفيذي ورئيس قطاع العمليات",
+      "headingEn": "Who We Are & What Guides Our Work",
+      "headingAr": "من نحن وما الذي يوجه عملنا",
+      "directorNameEn": "Saleem Alabsi",
+      "directorNameAr": "سليم العبسي",
+      "directorTitleEn": "CEO · FLOW LINES Supply & Logistics",
+      "directorTitleAr": "المدير التنفيذي (CEO) · شركة فلو لاينز",
       "directorPhotoUrl": "",
-      "directorStatementEn": "In international procurement and field logistics, credibility is measured by specification precision, delivery integrity, and transparent governance. FLOW LINES is built to be the reliable execution partner that institutional decision-makers trust when complexity demands absolute discipline.",
-      "directorStatementAr": "في قطاع التوريد المؤسسي والخدمات اللوجستية الميدانية، تُقاس الموثوقية بدقة المواصفات، والانضباط في مواعيد التسليم، والشفافية التامة في التعامل. بنينا فلو لاينز لتكون الشريك التشغيلي الذي تعتمد عليه إدارات المشتريات وصناع القرار عندما تتطلب المشاريع أعلى درجات الانضباط.",
-      "profilePdfUrl": "#",
+      "directorStatementEn": "A commercial company specializing in supply solutions and logistics services built around real client needs, operational discipline, and timely fulfillment.",
+      "directorStatementAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية، مبنية على تلبية الاحتياجات الفعلية للعملاء، الانضباط التشغيلي، والالتزام بالتنفيذ.",
+      "profilePdfUrl": "/assets/aistudio/FLOWLINES_EN_PROFILE_b793f112.pdf",
       "accordionItems": [
         {
           "id": "goal",
-          "titleEn": "Strategic Goal",
-          "titleAr": "الهدف الاستراتيجي",
-          "contentEn": "Establish the most dependable and verifiable supply-chain bridge connecting international manufacturers with institutional projects in demanding operational regions.",
-          "contentAr": "ترسيخ الجسر الأكثر موثوقية وانضباطاً في سلاسل الإمداد الذي يربط كبرى المصانع العالمية بالمشاريع التنموية والميدانية بدقة وتوثيق كامل."
+          "titleEn": "01 · Reliability",
+          "titleAr": "01 · الموثوقية",
+          "contentEn": "Following through on commitments with consistency and care.",
+          "contentAr": "الوفاء بالالتزامات باستمرارية وعناية ودقة في التنفيذ."
         },
         {
           "id": "vision",
-          "titleEn": "Corporate Vision",
-          "titleAr": "الرؤية المؤسسية",
-          "contentEn": "To be the preferred enterprise operating partner for vital supplies and multimodal freight through systematic adherence to quality, compliance, and timing.",
-          "contentAr": "أن نكون الشريك التشغيلي المفضل والمنصة الأكثر موثوقية في تيسير متطلبات سلاسل الإمداد والشحن للمشاريع الحيوية من خلال الانضباط والشفافية والتنفيذ العملي."
+          "titleEn": "Vision & Practicality",
+          "titleAr": "الرؤية والعملية",
+          "contentEn": "To be a dependable and recognized partner in supply and logistics services by consistently delivering practical solutions suited to real requirements.",
+          "contentAr": "أن نكون شريكاً موثوقاً ومعتمداً في خدمات التوريد واللوجستيات من خلال تقديم حلول عملية تلائم المتطلبات الواقعية."
         },
         {
           "id": "mission",
-          "titleEn": "Our Mission",
-          "titleAr": "الرسالة التشغيلية",
-          "contentEn": "Delivering transparent, traceable, and specification-compliant procurement solutions alongside integrated air, ocean, and overland transit networks.",
-          "contentAr": "تقديم دعم توريدي ولوجستي موثوق، شفاف ومنظم، يلبي معايير الامتثال والجودة والدقة التي تتطلبها إدارات المشتريات المؤسسية والمنظمات الدولية ومديرو العمليات."
+          "titleEn": "Mission & Responsiveness",
+          "titleAr": "الرسالة والاستجابة السريعة",
+          "contentEn": "To simplify sourcing, supply, and freight coordination for organizations and businesses through organized services, clear communication, and timely fulfillment.",
+          "contentAr": "تسهيل عمليات التوريد والتسعير وتنسيق الشحن للمنظمات والشركات عبر خدمات منظمة وتواصل واضح واستجابة سريعة."
         },
         {
           "id": "task",
-          "titleEn": "Operational Mandate",
-          "titleAr": "المهمة التنفيذية",
-          "contentEn": "Rigorous intake of procurement bills of quantities, immediate technical validation, supplier auditing, and end-to-end transport custody to delivery site.",
-          "contentAr": "استقبال وتدقيق جداول الكميات والمواصفات الهندسية، تقييم توافر المخزون المعتمد، والتنسيق الميداني المباشر للشحن والتحريك حتى محضر الاستلام النهائي."
+          "titleEn": "04 · Flexibility",
+          "titleAr": "04 · المرونة التشغيلية",
+          "contentEn": "Adapting seamlessly to diverse client sectors—from humanitarian field agencies to public utilities and private enterprises.",
+          "contentAr": "التكيف المرن مع تنوع قطاعات العملاء من المنظمات الإنسانية والهيئات الحكومية وحتى الشركات التجارية."
         }
       ]
     },
@@ -1533,7 +1569,8 @@
       "copyrightTextAr": "© 2027 فلو لاينز. جميع الحقوق محفوظة. حلول الإمداد والخدمات اللوجستية.",
       "poweredByTextEn": "flowlines.pro · ceo@flowlines.pro · crm@flowlines.pro · info@flowlines.pro",
       "poweredByTextAr": "flowlines.pro · ceo@flowlines.pro · crm@flowlines.pro · info@flowlines.pro"
-    }
+    },
+    "_placeholdersAudited": true
   },
   "contactMessages": [
     {
@@ -1546,7 +1583,10 @@
       "serviceInterest": "General",
       "routedTo": "ceo@flowlines.pro",
       "status": "new",
-      "createdAt": "2026-12-09T04:33:25.459Z"
+      "createdAt": "2026-12-09T04:33:25.459Z",
+      "isRead": false,
+      "starred": false,
+      "archived": false
     },
     {
       "id": "msg-01",
@@ -1557,25 +1597,11 @@
       "message": "We require immediate delivery of 8 units of 50kW hybrid inverters for our solar plant expansion in Fujairah.",
       "serviceInterest": "solar_energy",
       "status": "new",
-      "createdAt": "2026-11-04T12:00:00Z"
+      "createdAt": "2026-11-04T12:00:00Z",
+      "isRead": false,
+      "starred": false,
+      "archived": false
     }
   ],
-  "uploads": [
-    {
-      "id": "upl-1796797315006-bji5z",
-      "storedFileName": "upl-1796797315006-bji5z_test-boq.pdf",
-      "fileName": "test-boq.pdf",
-      "fileSize": 303,
-      "fileType": "application/pdf",
-      "uploadedAt": "2026-12-09T06:21:55.007Z"
-    },
-    {
-      "id": "upl-1796797220135-ug1g4",
-      "storedFileName": "upl-1796797220135-ug1g4_Test_BOQ.pdf",
-      "fileName": "Test_BOQ.pdf",
-      "fileSize": 29,
-      "fileType": "application/pdf",
-      "uploadedAt": "2026-12-09T06:20:20.135Z"
-    }
-  ]
+  "adminAuth": null
 }

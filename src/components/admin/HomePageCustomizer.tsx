@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { HomeModulesRegistry, ModuleId } from '../../types/modules';
 import { INITIAL_MODULES_CONFIG } from '../../data/initialModules';
 import { useAuth } from '../../context/AuthContext';
-import { fetchPublicSiteConfig, savePublicSiteConfig } from '../../services/firestoreSync';
 import {
   Save,
   ArrowUp,
@@ -95,12 +94,6 @@ export const HomePageCustomizer: React.FC<HomePageCustomizerProps> = ({
   const fetchModules = async () => {
     setLoading(true);
     try {
-      const cloudModules = await fetchPublicSiteConfig<HomeModulesRegistry>('homeModules');
-      if (cloudModules && cloudModules.modulesOrder) {
-        setConfig(cloudModules);
-        setLoading(false);
-        return;
-      }
       const res = await fetch('/api/modules');
       if (res.ok) {
         const data = await res.json();
@@ -134,18 +127,17 @@ export const HomePageCustomizer: React.FC<HomePageCustomizerProps> = ({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Failed to save modules');
       }
-      await savePublicSiteConfig('homeModules', config);
       onNotification(
         isRtl
-          ? 'تم حفظ إعدادات وترتيب موديولات الصفحة الرئيسية بنجاح في قاعدة البيانات السحابية.'
-          : 'Homepage module configuration saved to cloud database successfully.'
+          ? 'تم حفظ إعدادات وترتيب موديولات الصفحة الرئيسية بنجاح.'
+          : 'Homepage module configuration saved successfully.'
       );
     } catch (err: any) {
       console.error(err);
       onNotification(
         isRtl
-          ? `خطأ أثناء الحفظ: ${err?.message || 'تحقق من الصلاحيات'}`
-          : `Error saving module configuration: ${err?.message || 'Permission error'}`
+          ? `خطأ أثناء الحفظ: ${err?.message || 'تحقق من الجلسة'}`
+          : `Error saving module configuration: ${err?.message || 'Session error'}`
       );
     } finally {
       setSaving(false);

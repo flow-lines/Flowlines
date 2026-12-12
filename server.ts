@@ -1,12 +1,10 @@
 import express, { Request, Response, NextFunction } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
-import { initializeApp, getApps, getApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { GoogleGenAI, Type } from '@google/genai';
-import nodemailer from 'nodemailer';
 import { INITIAL_SERVICES, INITIAL_COMPANY_SETTINGS, INITIAL_CMS_CONTENT } from './src/data/initialData.ts';
 import { INITIAL_MODULES_CONFIG } from './src/data/initialModules.ts';
 import {
@@ -18,49 +16,37 @@ import {
   RequestStatus,
 } from './src/utils/procurementLogic.ts';
 import {
-  resolveEmailRouting,
-  detectEmailProviderStatus,
-  buildClientConfirmationEmail,
-  buildQuotationEmail,
-  buildInvoiceEmail,
-  buildRfqEmail,
-  DEFAULT_HOSTINGER_SMTP_HOST,
-  DEFAULT_HOSTINGER_SMTP_PORT,
-  DEFAULT_HOSTINGER_SMTP_USER,
-  InquiryChannel,
-} from './src/utils/emailRouter.ts';
-import {
   SlidingWindowRateLimiter,
   extractClientIp,
   isHoneypotTriggered,
 } from './src/utils/rateLimiter.ts';
 import {
-  BOOTSTRAP_ADMIN_EMAIL,
   parseAndValidateUpload,
   resolveSafeUploadPath,
-  resolveUserRole,
   redactPublicRequest,
 } from './src/utils/serverSecurity.ts';
-import type { SupportedLanguage } from './src/utils/i18nData.ts';
+import {
+  AdminAuthRecord,
+  validatePasswordStrength,
+  hashPassword,
+  verifyPasswordHash,
+  computePasswordVersion,
+  getEnvAdminPassword,
+  verifyTimingSafeString,
+  signAdminToken,
+  verifyAdminToken,
+} from './src/utils/adminAuth.ts';
+import { SupabasePersistenceAdapter, SUPABASE_SETUP_SQL } from './src/utils/supabaseStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Initialize Firebase Admin strictly with projectId (for verifyIdToken on Starter Tier)
-const firebaseConfigPath = path.join(__dirname, 'firebase-applet-config.json');
-let firebaseProjectId = process.env.GOOGLE_CLOUD_PROJECT || '';
-if (fs.existsSync(firebaseConfigPath)) {
-  try {
-    const fbCfg = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8'));
-    if (fbCfg.projectId) firebaseProjectId = fbCfg.projectId;
-  } catch (err) {
-    console.error('Failed to read firebase-applet-config.json:', err);
-  }
-}
-const adminApp = getApps().length > 0
-  ? getApp()
-  : initializeApp(firebaseProjectId ? { projectId: firebaseProjectId } : undefined);
-const adminAuth = getAuth(adminApp);
+const SESSION_SECRET =
+  (process.env.SESSION_SECRET && !process.env.SESSION_SECRET.startsWith('MY_')
+    ? process.env.SESSION_SECRET.trim()
+    : '') || crypto.randomBytes(32).toString('hex');
+
+const supabaseStore = new SupabasePersistenceAdapter(process.env);
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -97,6 +83,7 @@ interface DatabaseState {
   homeModules: any;
   contactMessages: any[];
   users: any[];
+  adminAuth?: AdminAuthRecord | null;
 }
 
 function getInitialDatabase(): DatabaseState {
@@ -116,18 +103,22 @@ function getInitialDatabase(): DatabaseState {
         message: 'We require immediate delivery of 8 units of 50kW hybrid inverters for our solar plant expansion in Fujairah.',
         serviceInterest: 'solar_energy',
         status: 'new',
+        isRead: false,
+        starred: false,
+        archived: false,
         createdAt: '2026-11-04T12:00:00Z',
       },
     ],
     users: [
       {
-        id: 'owner-bootstrap',
-        email: BOOTSTRAP_ADMIN_EMAIL,
+        id: 'admin',
+        email: 'admin@flowlines.pro',
         fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
         role: 'admin',
         isActive: true,
       },
     ],
+    adminAuth: null,
     customers: [
       {
         id: 'cust-01',
@@ -471,7 +462,7 @@ function sanitizeAndMigrateDatabase(state: DatabaseState): boolean {
     }
   }
 
-  // 3. Ensure bootstrapped owner account & upload array exist, and deactivate legacy demo placeholders
+  // 3. Ensure inbox read/star flags and upload arrays exist cleanly
   if (!Array.isArray(state.uploads)) {
     state.uploads = [];
     dirty = true;
@@ -480,27 +471,45 @@ function sanitizeAndMigrateDatabase(state: DatabaseState): boolean {
     state.users = [];
     dirty = true;
   }
-  const existingOwner = state.users.find((u) => u.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL);
-  if (!existingOwner) {
-    state.users.unshift({
-      id: 'owner-bootstrap',
-      email: BOOTSTRAP_ADMIN_EMAIL,
-      fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
-      role: 'admin',
-      isActive: true,
-    });
-    dirty = true;
-  } else if (existingOwner.fullName === 'المدير التنفيذي — FLOW LINES') {
-    existingOwner.fullName = 'سليم العبسي — المدير التنفيذي (CEO)';
-    dirty = true;
+  for (const r of state.requests || []) {
+    if (typeof r.isRead !== 'boolean') {
+      r.isRead = r.status !== 'New';
+      dirty = true;
+    }
+    if (typeof r.starred !== 'boolean') {
+      r.starred = false;
+      dirty = true;
+    }
+    if (typeof r.archived !== 'boolean') {
+      r.archived = false;
+      dirty = true;
+    }
   }
-  // Deactivate legacy passwordless demo users if present
-  for (const u of state.users) {
-    if (
-      (u.email === 'admin@flowlines.pro' || u.email === 'staff@flowlines.pro') &&
-      u.isActive !== false
-    ) {
-      u.isActive = false;
+  for (const s of state.suppliers || []) {
+    if (typeof s.isRead !== 'boolean') {
+      s.isRead = s.status !== 'Pending Review';
+      dirty = true;
+    }
+    if (typeof s.starred !== 'boolean') {
+      s.starred = false;
+      dirty = true;
+    }
+    if (typeof s.archived !== 'boolean') {
+      s.archived = false;
+      dirty = true;
+    }
+  }
+  for (const m of state.contactMessages || []) {
+    if (typeof m.isRead !== 'boolean') {
+      m.isRead = m.status !== 'new';
+      dirty = true;
+    }
+    if (typeof m.starred !== 'boolean') {
+      m.starred = false;
+      dirty = true;
+    }
+    if (typeof m.archived !== 'boolean') {
+      m.archived = false;
       dirty = true;
     }
   }
@@ -508,27 +517,32 @@ function sanitizeAndMigrateDatabase(state: DatabaseState): boolean {
   return dirty;
 }
 
-// Load or initialize DB
+function hydrateMissingDefaults(target: Partial<DatabaseState>): DatabaseState {
+  const initial = getInitialDatabase();
+  return {
+    services: target.services || initial.services,
+    settings: target.settings || initial.settings,
+    cmsContent: target.cmsContent || initial.cmsContent,
+    requests: target.requests || initial.requests,
+    requestActivity: target.requestActivity || initial.requestActivity,
+    customers: target.customers || initial.customers,
+    suppliers: target.suppliers || initial.suppliers,
+    quotations: target.quotations || initial.quotations,
+    invoices: target.invoices || initial.invoices,
+    uploads: target.uploads || [],
+    users: target.users || initial.users,
+    homeModules: target.homeModules || initial.homeModules,
+    contactMessages: target.contactMessages || initial.contactMessages,
+    adminAuth: target.adminAuth ?? null,
+  };
+}
+
+// Load local file DB immediately as synchronous baseline; Supabase hydrates on startup
 let db: DatabaseState;
 try {
   if (fs.existsSync(DB_FILE)) {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    db = JSON.parse(raw);
-    // Ensure all keys exist
-    const initial = getInitialDatabase();
-    db.services = db.services || initial.services;
-    db.settings = db.settings || initial.settings;
-    db.cmsContent = db.cmsContent || initial.cmsContent;
-    db.requests = db.requests || initial.requests;
-    db.requestActivity = db.requestActivity || initial.requestActivity;
-    db.customers = db.customers || initial.customers;
-    db.suppliers = db.suppliers || initial.suppliers;
-    db.quotations = db.quotations || initial.quotations;
-    db.invoices = db.invoices || initial.invoices;
-    db.uploads = db.uploads || [];
-    db.users = db.users || initial.users;
-    db.homeModules = db.homeModules || initial.homeModules;
-    db.contactMessages = db.contactMessages || initial.contactMessages;
+    db = hydrateMissingDefaults(JSON.parse(raw));
     if (sanitizeAndMigrateDatabase(db)) {
       fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
     }
@@ -541,11 +555,27 @@ try {
   db = getInitialDatabase();
 }
 
-function saveDb() {
+function writeLocalDb() {
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
   } catch (err) {
     console.error('Failed to save database file:', err);
+  }
+}
+
+function saveDb() {
+  writeLocalDb();
+  if (supabaseStore.getStatus().configured) {
+    supabaseStore.saveState(db).catch((err) => {
+      console.error('Background Supabase sync failed:', err);
+    });
+  }
+}
+
+async function saveDbSync() {
+  writeLocalDb();
+  if (supabaseStore.getStatus().configured) {
+    await supabaseStore.saveState(db);
   }
 }
 
@@ -554,16 +584,45 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // -------------------------------------------------------------
-// AUTHENTICATION & RBAC MIDDLEWARE (FIREBASE ID TOKEN)
+// SINGLE-ADMIN PASSWORD AUTHENTICATION MIDDLEWARE
 // -------------------------------------------------------------
 interface AuthenticatedRequest extends Request {
   authUser?: {
-    uid: string;
-    email: string;
-    role: 'admin' | 'staff';
-    fullName: string;
     id: string;
+    fullName: string;
+    role: 'admin';
     authorized: boolean;
+  };
+}
+
+function getEffectivePasswordState(): {
+  configured: boolean;
+  envLocked: boolean;
+  envPassword: string | null;
+  pwdVersion: string;
+} {
+  const envPassword = getEnvAdminPassword(process.env);
+  if (envPassword) {
+    return {
+      configured: true,
+      envLocked: true,
+      envPassword,
+      pwdVersion: computePasswordVersion(`env:${envPassword}`),
+    };
+  }
+  if (db.adminAuth?.passwordHash && db.adminAuth?.pwdVersion) {
+    return {
+      configured: true,
+      envLocked: false,
+      envPassword: null,
+      pwdVersion: db.adminAuth.pwdVersion,
+    };
+  }
+  return {
+    configured: false,
+    envLocked: false,
+    envPassword: null,
+    pwdVersion: '',
   };
 }
 
@@ -574,66 +633,36 @@ function extractBearerToken(req: Request): string | null {
   return tok || null;
 }
 
-async function requireStaffAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+function verifyBearerSession(req: Request): boolean {
   const token = extractBearerToken(req);
-  if (!token) {
-    res.status(401).json({ error: 'Authentication required. Please sign in with an authorized account.' });
-    return;
-  }
-
-  try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    const resolved = resolveUserRole(decoded.email, decoded.email_verified, db.users);
-    if (!resolved.authorized || !resolved.role) {
-      res.status(403).json({
-        error: 'Access denied. Your verified email is not listed in the authorized FLOW LINES directory.',
-      });
-      return;
-    }
-
-    req.authUser = {
-      uid: decoded.uid,
-      email: (decoded.email || '').toLowerCase(),
-      role: resolved.role,
-      fullName: resolved.fullName || decoded.name || decoded.email || 'Staff Member',
-      id: resolved.id,
-      authorized: true,
-    };
-    next();
-  } catch (err) {
-    res.status(401).json({ error: 'Invalid or expired authentication session.' });
-  }
+  if (!token) return false;
+  const state = getEffectivePasswordState();
+  if (!state.configured || !state.pwdVersion) return false;
+  return verifyAdminToken(token, SESSION_SECRET, state.pwdVersion).valid;
 }
 
-function requireAdminRole(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  if (!req.authUser || req.authUser.role !== 'admin') {
-    res.status(403).json({ error: 'Administrator privileges are required for this operation.' });
+function requireAdminAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!verifyBearerSession(req)) {
+    res.status(401).json({ error: 'جلسة الدخول غير صالحة أو منتهية. يرجى إدخال كلمة مرور لوحة التحكم.' });
     return;
   }
+  req.authUser = {
+    id: 'admin',
+    fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
+    role: 'admin',
+    authorized: true,
+  };
   next();
 }
 
-async function optionalStaffAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
-  const token = extractBearerToken(req);
-  if (!token) {
-    next();
-    return;
-  }
-  try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    const resolved = resolveUserRole(decoded.email, decoded.email_verified, db.users);
-    if (resolved.authorized && resolved.role) {
-      req.authUser = {
-        uid: decoded.uid,
-        email: (decoded.email || '').toLowerCase(),
-        role: resolved.role,
-        fullName: resolved.fullName || decoded.name || decoded.email || 'Staff Member',
-        id: resolved.id,
-        authorized: true,
-      };
-    }
-  } catch {
-    // Ignore invalid optional token for public views
+function optionalAdminAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+  if (verifyBearerSession(req)) {
+    req.authUser = {
+      id: 'admin',
+      fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
+      role: 'admin',
+      authorized: true,
+    };
   }
   next();
 }
@@ -644,6 +673,7 @@ async function optionalStaffAuth(req: AuthenticatedRequest, _res: Response, next
 
 const uploadRateLimiter = new SlidingWindowRateLimiter(15 * 60 * 1000, 30);
 const publicFormRateLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 15);
+const authRateLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 15);
 
 function createRateLimitMiddleware(limiter: SlidingWindowRateLimiter, bucketName: string) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -656,7 +686,7 @@ function createRateLimitMiddleware(limiter: SlidingWindowRateLimiter, bucketName
     if (!check.allowed) {
       res.setHeader('Retry-After', String(check.retryAfterSeconds));
       res.status(429).json({
-        error: `Too many requests. Please try again in ${check.retryAfterSeconds} seconds.`,
+        error: `عدد كبير جداً من المحاولات. يرجى الانتظار ${check.retryAfterSeconds} ثانية والمحاولة مجدداً.`,
       });
       return;
     }
@@ -666,261 +696,38 @@ function createRateLimitMiddleware(limiter: SlidingWindowRateLimiter, bucketName
 
 const rateLimitUploads = createRateLimitMiddleware(uploadRateLimiter, 'uploads');
 const rateLimitSubmissions = createRateLimitMiddleware(publicFormRateLimiter, 'submissions');
+const rateLimitAuth = createRateLimitMiddleware(authRateLimiter, 'admin_auth');
 
-async function sendRawEmail(params: {
-  to: string;
-  cc?: string;
-  replyTo?: string;
-  subject: string;
-  text: string;
-  meta?: Record<string, any>;
-}): Promise<{ ok: boolean; error?: string }> {
-  const status = detectEmailProviderStatus(process.env);
-  if (!status.configured) return { ok: false, error: 'Email provider not configured' };
-
-  try {
-    if (status.provider === 'smtp' && process.env.SMTP_PASS) {
-      const host =
-        process.env.SMTP_HOST && !process.env.SMTP_HOST.startsWith('MY_')
-          ? process.env.SMTP_HOST
-          : DEFAULT_HOSTINGER_SMTP_HOST;
-      const port = Number(process.env.SMTP_PORT) || DEFAULT_HOSTINGER_SMTP_PORT;
-      const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
-      const user =
-        process.env.SMTP_USER && !process.env.SMTP_USER.startsWith('MY_')
-          ? process.env.SMTP_USER
-          : DEFAULT_HOSTINGER_SMTP_USER;
-
-      const transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure,
-        auth: {
-          user,
-          pass: process.env.SMTP_PASS,
-        },
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-      });
-
-      await transporter.sendMail({
-        from: status.fromAddress,
-        to: params.to,
-        ...(params.cc ? { cc: params.cc } : {}),
-        replyTo: params.replyTo || user,
-        subject: params.subject,
-        text: params.text,
-      });
-      return { ok: true };
-    }
-
-    if (status.provider === 'resend' && process.env.RESEND_API_KEY) {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: status.fromAddress,
-          to: [params.to],
-          ...(params.cc ? { cc: [params.cc] } : {}),
-          reply_to: params.replyTo || status.fromAddress,
-          subject: params.subject,
-          text: params.text,
-        }),
-      });
-      if (!response.ok) {
-        const errBody = await response.text().catch(() => '');
-        return { ok: false, error: `Resend HTTP ${response.status}: ${errBody}` };
-      }
-      return { ok: true };
-    }
-
-    if (status.provider === 'webhook' && process.env.EMAIL_WEBHOOK_URL) {
-      const response = await fetch(process.env.EMAIL_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: status.fromAddress,
-          to: params.to,
-          ...(params.cc ? { cc: params.cc } : {}),
-          replyTo: params.replyTo || status.fromAddress,
-          subject: params.subject,
-          text: params.text,
-          ...(params.meta || {}),
-        }),
-      });
-      if (!response.ok) {
-        return { ok: false, error: `Webhook HTTP ${response.status}` };
-      }
-      return { ok: true };
-    }
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Email dispatch error' };
-  }
-
-  return { ok: false, error: 'No email transport available' };
-}
-
-async function dispatchTransactionalEmail(options: {
-  channel: InquiryChannel;
-  referenceNumber: string;
-  recipientName?: string;
-  language?: string;
-  replyToEmail: string;
-  summaryText: string;
-}): Promise<{
-  sent: boolean;
-  clientAutoReplySent: boolean;
-  configured: boolean;
-  routedTo: string;
-  subject: string;
-  message: string;
-}> {
-  const status = detectEmailProviderStatus(process.env);
-  const lang = (['ar', 'en', 'fr', 'de', 'zh'].includes(options.language || '')
-    ? options.language
-    : 'en') as SupportedLanguage;
-  const routing = resolveEmailRouting(options.channel, options.referenceNumber, lang);
-
-  if (!status.configured) {
-    return {
-      sent: false,
-      clientAutoReplySent: false,
-      configured: false,
-      routedTo: routing.recipient,
-      subject: routing.subject,
-      message: `Email provider not configured; submission safely saved and queued for ${routing.recipient}.`,
-    };
-  }
-
-  const primaryInbox =
-    process.env.EMAIL_PRIMARY_INBOX && !process.env.EMAIL_PRIMARY_INBOX.startsWith('MY_')
-      ? process.env.EMAIL_PRIMARY_INBOX
-      : DEFAULT_HOSTINGER_SMTP_USER;
-
-  const shouldCcPrimary =
-    status.provider !== 'smtp' &&
-    primaryInbox.toLowerCase() !== routing.recipient.toLowerCase();
-
-  const internalRes = await sendRawEmail({
-    to: routing.recipient,
-    ...(shouldCcPrimary ? { cc: primaryInbox } : {}),
-    replyTo: options.replyToEmail,
-    subject: routing.subject,
-    text: options.summaryText,
-    meta: {
-      referenceNumber: options.referenceNumber,
-      channel: options.channel,
-      language: lang,
-      direction: 'internal_desk',
-    },
-  });
-
-  let effectiveInternalRes = internalRes;
-  let routedRecipient = routing.recipient;
-  const fallbackInbox =
-    status.provider === 'smtp'
-      ? process.env.SMTP_USER && !process.env.SMTP_USER.startsWith('MY_')
-        ? process.env.SMTP_USER
-        : DEFAULT_HOSTINGER_SMTP_USER
-      : undefined;
-
-  if (!effectiveInternalRes.ok && fallbackInbox && fallbackInbox.toLowerCase() !== routing.recipient.toLowerCase()) {
-    const fallbackAttempt = await sendRawEmail({
-      to: fallbackInbox,
-      replyTo: options.replyToEmail,
-      subject: `[${routing.recipient}] ${routing.subject}`,
-      text: options.summaryText,
-      meta: {
-        referenceNumber: options.referenceNumber,
-        channel: options.channel,
-        language: lang,
-        direction: 'internal_desk_fallback',
-      },
-    });
-    if (fallbackAttempt.ok) {
-      effectiveInternalRes = fallbackAttempt;
-      routedRecipient = fallbackInbox;
-    }
-  }
-
-  let clientAutoReplySent = false;
-  if (options.replyToEmail && /\S+@\S+\.\S+/.test(options.replyToEmail)) {
-    const baseAppUrl = (process.env.APP_URL && !process.env.APP_URL.startsWith('MY_'))
-      ? process.env.APP_URL.replace(/\/$/, '')
-      : 'https://flowlines.pro';
-    const trackingUrl = options.channel === 'procurement'
-      ? `${baseAppUrl}/?page=track&ref=${encodeURIComponent(options.referenceNumber)}`
-      : undefined;
-
-    const autoReply = buildClientConfirmationEmail({
-      channel: options.channel,
-      referenceNumber: options.referenceNumber,
-      recipientName: options.recipientName || 'Valued Client',
-      trackingUrl,
-      language: lang,
-    });
-
-    const replyRes = await sendRawEmail({
-      to: options.replyToEmail,
-      replyTo: routing.recipient,
-      subject: autoReply.subject,
-      text: autoReply.text,
-      meta: {
-        referenceNumber: options.referenceNumber,
-        channel: options.channel,
-        language: lang,
-        direction: 'client_confirmation',
-      },
-    });
-    clientAutoReplySent = replyRes.ok;
-  }
-
-  if (effectiveInternalRes.ok) {
-    return {
-      sent: true,
-      clientAutoReplySent,
-      configured: true,
-      routedTo: routedRecipient,
-      subject: routing.subject,
-      message: clientAutoReplySent
-        ? `Notification dispatched to ${routedRecipient} & confirmation sent to ${options.replyToEmail}.`
-        : `Notification dispatched to ${routedRecipient}.`,
-    };
-  }
-
-  console.error('Transactional email dispatch error:', internalRes.error);
+function buildInternalInboxConfirmation(referenceNumber: string, language?: string) {
+  const isAr = language === 'ar';
   return {
     sent: false,
-    clientAutoReplySent,
+    internalInbox: true,
     configured: true,
-    routedTo: routing.recipient,
-    subject: routing.subject,
-    message: `Delivery attempted to ${routing.recipient}; record safely saved in database.`,
+    routedTo: isAr ? 'صندوق الطلبات الداخلي' : 'Internal Requests Inbox',
+    subject: referenceNumber,
+    message: isAr
+      ? 'تم استلام وحفظ طلبك بنجاح في صندوق الطلبات الداخلي للشركة وسيتم مراجعته فوراً.'
+      : 'Your submission has been recorded directly inside the FLOW LINES Internal Requests Inbox.',
   };
 }
 
 // Health & System Info
 app.get('/api/health', (req: Request, res: Response) => {
-  const emailStatus = detectEmailProviderStatus(process.env);
+  const sbStatus = supabaseStore.getStatus();
   res.json({
     status: 'ok',
     system: 'FLOW LINES Supply Solutions & Logistics Platform',
-    version: '1.0.0',
+    version: '2.0.0',
     timestamp: new Date().toISOString(),
-    emailProviderConfigured: emailStatus.configured,
-    emailProvider: emailStatus.provider,
+    storageMode: sbStatus.configured ? 'supabase' : 'local',
+    supabaseConfigured: sbStatus.configured,
+    supabaseConnected: sbStatus.connected,
   });
 });
 
-app.get('/api/email/status', requireStaffAuth, (_req: Request, res: Response) => {
-  res.json(detectEmailProviderStatus(process.env));
-});
-
-// Binary File Uploads (Public intake -> Authenticated staff download)
-app.post('/api/uploads', rateLimitUploads, (req: Request, res: Response) => {
+// Binary File Uploads (Public intake -> Authenticated admin download, backed up to Supabase when configured)
+app.post('/api/uploads', rateLimitUploads, async (req: Request, res: Response) => {
   const parsed = parseAndValidateUpload({
     fileName: req.body?.fileName,
     fileType: req.body?.fileType,
@@ -942,16 +749,25 @@ app.post('/api/uploads', rateLimitUploads, (req: Request, res: Response) => {
 
   try {
     fs.writeFileSync(targetPath, parsed.buffer);
+    const fileType = typeof req.body?.fileType === 'string' ? req.body.fileType : 'application/octet-stream';
     const meta = {
       id,
       storedFileName,
       fileName: parsed.safeName,
       fileSize: parsed.buffer.length,
-      fileType: typeof req.body?.fileType === 'string' ? req.body.fileType : 'application/octet-stream',
+      fileType,
       uploadedAt: new Date().toISOString(),
     };
     db.uploads.unshift(meta);
-    saveDb();
+    await supabaseStore.saveUpload({
+      id: meta.id,
+      storedFileName: meta.storedFileName,
+      fileName: meta.fileName,
+      fileType: meta.fileType,
+      fileSize: meta.fileSize,
+      buffer: parsed.buffer,
+    });
+    await saveDbSync();
 
     res.status(201).json({
       success: true,
@@ -968,25 +784,26 @@ app.post('/api/uploads', rateLimitUploads, (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/uploads/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/uploads/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const meta = db.uploads.find((u) => u.id === req.params.id);
-  if (!meta) {
-    res.status(404).json({ error: 'Uploaded binary file not found on server' });
+  const targetPath = meta ? resolveSafeUploadPath(UPLOADS_DIR, meta.storedFileName) : null;
+
+  if (targetPath && fs.existsSync(targetPath)) {
+    res.setHeader('Content-Type', meta!.fileType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(meta!.fileName)}"`);
+    res.send(fs.readFileSync(targetPath));
     return;
   }
 
-  const targetPath = resolveSafeUploadPath(UPLOADS_DIR, meta.storedFileName);
-  if (!targetPath || !fs.existsSync(targetPath)) {
-    res.status(404).json({ error: 'Attachment binary missing from storage directory' });
+  const cloudUpload = await supabaseStore.loadUpload(req.params.id);
+  if (cloudUpload) {
+    res.setHeader('Content-Type', cloudUpload.fileType);
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(cloudUpload.fileName)}"`);
+    res.send(cloudUpload.buffer);
     return;
   }
 
-  res.setHeader('Content-Type', meta.fileType || 'application/octet-stream');
-  res.setHeader(
-    'Content-Disposition',
-    `attachment; filename="${encodeURIComponent(meta.fileName)}"`
-  );
-  res.send(fs.readFileSync(targetPath));
+  res.status(404).json({ error: 'Attachment binary not found on server or cloud storage' });
 });
 
 // Services Catalog
@@ -1004,7 +821,7 @@ app.get('/api/services/:id', (req: Request, res: Response) => {
 });
 
 // Central Procurement Requests
-app.get('/api/requests', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/requests', requireAdminAuth, (req: Request, res: Response) => {
   const { status, service, search } = req.query;
   let results = [...db.requests];
 
@@ -1031,7 +848,7 @@ app.get('/api/requests', requireStaffAuth, (req: Request, res: Response) => {
   res.json({ requests: results });
 });
 
-app.get('/api/requests/:id', optionalStaffAuth, (req: AuthenticatedRequest, res: Response) => {
+app.get('/api/requests/:id', optionalAdminAuth, (req: AuthenticatedRequest, res: Response) => {
   const request = db.requests.find((r) => r.id === req.params.id || r.referenceNumber === req.params.id);
   if (!request) {
     res.status(404).json({ error: 'Requisition not found' });
@@ -1135,6 +952,9 @@ app.post('/api/requests', rateLimitSubmissions, async (req: Request, res: Respon
     assignedTo: null,
     assignedToName: 'Unassigned',
     internalNotes: '',
+    isRead: false,
+    starred: false,
+    archived: false,
     attachments,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -1150,30 +970,13 @@ app.post('/api/requests', rateLimitSubmissions, async (req: Request, res: Respon
     action: 'Request Submitted',
     previousStatus: null,
     newStatus: 'New',
-    notes: 'Requisition recorded successfully in database with unique reference code.',
+    notes: 'Requisition recorded directly in FLOW LINES Internal Requests Inbox.',
     createdAt: new Date().toISOString(),
   });
 
-  saveDb();
+  await saveDbSync();
 
-  const emailNotice = await dispatchTransactionalEmail({
-    channel: 'procurement',
-    referenceNumber,
-    recipientName: newRequest.fullName,
-    language: payload.language,
-    replyToEmail: newRequest.email,
-    summaryText: [
-      `Reference: ${referenceNumber}`,
-      `Client: ${newRequest.fullName} (${newRequest.organization || 'Individual'})`,
-      `Email: ${newRequest.email} | Phone: ${newRequest.phone}`,
-      `Service Category: ${newRequest.serviceId}`,
-      newRequest.deliveryLocation ? `Delivery Location: ${newRequest.deliveryLocation}` : '',
-      newRequest.quantity ? `Quantity: ${newRequest.quantity} ${newRequest.unitOfMeasurement || ''}` : '',
-      `Requirements: ${newRequest.requirements}`,
-    ]
-      .filter(Boolean)
-      .join('\n'),
-  });
+  const emailNotice = buildInternalInboxConfirmation(referenceNumber, payload.language);
 
   res.status(201).json({
     success: true,
@@ -1184,15 +987,15 @@ app.post('/api/requests', rateLimitSubmissions, async (req: Request, res: Respon
   });
 });
 
-app.patch('/api/requests/:id', requireStaffAuth, (req: AuthenticatedRequest, res: Response) => {
+app.patch('/api/requests/:id', requireAdminAuth, async (req: AuthenticatedRequest, res: Response) => {
   const request = db.requests.find((r) => r.id === req.params.id);
   if (!request) {
     res.status(404).json({ error: 'Requisition not found' });
     return;
   }
 
-  const { status, assignedTo, internalNotes } = req.body;
-  const actorName = req.authUser?.fullName || req.body?.actorName || 'Administrative Staff';
+  const { status, internalNotes, isRead, starred, archived } = req.body;
+  const actorName = req.authUser?.fullName || 'المدير العام';
 
   if (status && status !== request.status) {
     if (!canTransitionRequestStatus(request.status, status)) {
@@ -1217,35 +1020,31 @@ app.patch('/api/requests/:id', requireStaffAuth, (req: AuthenticatedRequest, res
     });
   }
 
-  if (assignedTo !== undefined) {
-    request.assignedTo = assignedTo;
-    const user = db.users.find((u) => u.id === assignedTo || u.email === assignedTo);
-    request.assignedToName = user ? user.fullName : 'Unassigned';
-
-    db.requestActivity.push({
-      id: `act-${Date.now()}`,
-      requestId: request.id,
-      actorName,
-      action: 'Assignment Update',
-      previousStatus: request.status,
-      newStatus: request.status,
-      notes: `Requisition assigned to ${request.assignedToName}.`,
-      createdAt: new Date().toISOString(),
-    });
-  }
-
   if (internalNotes !== undefined) {
     request.internalNotes = internalNotes;
   }
+  if (typeof isRead === 'boolean') request.isRead = isRead;
+  if (typeof starred === 'boolean') request.starred = starred;
+  if (typeof archived === 'boolean') request.archived = archived;
 
   request.updatedAt = new Date().toISOString();
-  saveDb();
+  await saveDbSync();
 
   res.json({ success: true, request });
 });
 
+app.delete('/api/requests/:id', requireAdminAuth, async (req: Request, res: Response) => {
+  const before = db.requests.length;
+  db.requests = db.requests.filter((r) => r.id !== req.params.id);
+  db.requestActivity = db.requestActivity.filter((a) => a.requestId !== req.params.id);
+  if (db.requests.length !== before) {
+    await saveDbSync();
+  }
+  res.json({ success: true });
+});
+
 // Suppliers Registration & Management
-app.get('/api/suppliers', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/suppliers', requireAdminAuth, (req: Request, res: Response) => {
   const { status, search } = req.query;
   let results = [...db.suppliers];
 
@@ -1265,74 +1064,6 @@ app.get('/api/suppliers', requireStaffAuth, (req: Request, res: Response) => {
 
   results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   res.json({ suppliers: results });
-});
-
-app.post('/api/requests/:id/rfq-dispatch', requireStaffAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const request = db.requests.find((r) => r.id === req.params.id);
-  if (!request) {
-    res.status(404).json({ error: 'Requisition not found' });
-    return;
-  }
-
-  const supplierIds: string[] = Array.isArray(req.body?.supplierIds) ? req.body.supplierIds : [];
-  const customNote = typeof req.body?.customNote === 'string' ? req.body.customNote.trim() : '';
-  if (supplierIds.length === 0) {
-    res.status(400).json({ error: 'Select at least one supplier to dispatch an RFQ.' });
-    return;
-  }
-
-  const targetSuppliers = db.suppliers.filter((s) => supplierIds.includes(s.id) && s.email);
-  if (targetSuppliers.length === 0) {
-    res.status(404).json({ error: 'No valid suppliers matched selection.' });
-    return;
-  }
-
-  const emailStatus = detectEmailProviderStatus(process.env);
-  let sentCount = 0;
-  for (const sup of targetSuppliers) {
-    const mail = buildRfqEmail({
-      request,
-      supplierCompany: sup.companyName,
-      customNote,
-    });
-    if (emailStatus.configured) {
-      const result = await sendRawEmail({
-        to: sup.email,
-        replyTo: 'crm@flowlines.pro',
-        subject: mail.subject,
-        text: mail.text,
-        meta: { type: 'rfq', referenceNumber: request.referenceNumber, supplierId: sup.id },
-      });
-      if (result.ok) sentCount += 1;
-    }
-  }
-
-  const prevStatus = request.status;
-  if (request.status === 'New' || request.status === 'Under Review') {
-    request.status = 'Quotation Preparation';
-  }
-  request.updatedAt = new Date().toISOString();
-
-  db.requestActivity.push({
-    id: `act-${Date.now()}`,
-    requestId: request.id,
-    actorName: req.authUser?.fullName || 'Procurement Desk',
-    action: 'RFQ Dispatched',
-    previousStatus: prevStatus,
-    newStatus: request.status,
-    notes: `RFQ logged for ${targetSuppliers.map((s) => s.companyName).join(', ')} (${emailStatus.configured ? `${sentCount}/${targetSuppliers.length} sent` : 'queued — email secret pending'}).`,
-    createdAt: new Date().toISOString(),
-  });
-  saveDb();
-
-  res.json({
-    success: true,
-    request,
-    dispatchedCount: targetSuppliers.length,
-    sentCount,
-    emailConfigured: emailStatus.configured,
-    suppliers: targetSuppliers.map((s) => ({ id: s.id, companyName: s.companyName, email: s.email })),
-  });
 });
 
 app.post('/api/suppliers', rateLimitSubmissions, async (req: Request, res: Response) => {
@@ -1382,56 +1113,59 @@ app.post('/api/suppliers', rateLimitSubmissions, async (req: Request, res: Respo
     capabilitiesSummary: payload.capabilitiesSummary.trim(),
     status: 'Pending Review',
     reviewNotes: '',
+    isRead: false,
+    starred: false,
+    archived: false,
     documents,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
 
   db.suppliers.unshift(supplier);
-  saveDb();
+  await saveDbSync();
 
-  const emailNotice = await dispatchTransactionalEmail({
-    channel: 'supplier',
-    referenceNumber,
-    recipientName: supplier.contactName,
-    language: payload.language,
-    replyToEmail: supplier.email,
-    summaryText: [
-      `Supplier Reference: ${referenceNumber}`,
-      `Company: ${supplier.companyName} (${supplier.country})`,
-      `Representative: ${supplier.contactName} | ${supplier.email} | ${supplier.phone}`,
-      `Capabilities: ${supplier.capabilitiesSummary}`,
-    ].join('\n'),
-  });
+  const emailNotice = buildInternalInboxConfirmation(referenceNumber, payload.language);
 
   res.status(201).json({
     success: true,
     referenceNumber,
     supplier,
     emailNotice,
-    message: 'Supplier registration received and logged for formal review.',
+    message: 'Supplier registration received and recorded inside the Internal Inbox.',
   });
 });
 
-app.patch('/api/suppliers/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.patch('/api/suppliers/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const supplier = db.suppliers.find((s) => s.id === req.params.id);
   if (!supplier) {
     res.status(404).json({ error: 'Supplier not found' });
     return;
   }
 
-  const { status, reviewNotes } = req.body;
+  const { status, reviewNotes, isRead, starred, archived } = req.body;
   if (status) supplier.status = status;
   if (reviewNotes !== undefined) supplier.reviewNotes = reviewNotes;
+  if (typeof isRead === 'boolean') supplier.isRead = isRead;
+  if (typeof starred === 'boolean') supplier.starred = starred;
+  if (typeof archived === 'boolean') supplier.archived = archived;
 
   supplier.updatedAt = new Date().toISOString();
-  saveDb();
+  await saveDbSync();
 
   res.json({ success: true, supplier });
 });
 
+app.delete('/api/suppliers/:id', requireAdminAuth, async (req: Request, res: Response) => {
+  const before = db.suppliers.length;
+  db.suppliers = db.suppliers.filter((s) => s.id !== req.params.id);
+  if (db.suppliers.length !== before) {
+    await saveDbSync();
+  }
+  res.json({ success: true });
+});
+
 // Customers & Organizations
-app.get('/api/customers', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/customers', requireAdminAuth, (req: Request, res: Response) => {
   const customersWithCounts = db.customers.map((c) => {
     const customerRequests = db.requests.filter((r) => r.customerId === c.id || r.email.toLowerCase() === c.email.toLowerCase());
     return {
@@ -1444,11 +1178,11 @@ app.get('/api/customers', requireStaffAuth, (req: Request, res: Response) => {
 });
 
 // Quotations
-app.get('/api/quotations', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/quotations', requireAdminAuth, (req: Request, res: Response) => {
   res.json({ quotations: db.quotations });
 });
 
-app.get('/api/quotations/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/quotations/:id', requireAdminAuth, (req: Request, res: Response) => {
   const quotation = db.quotations.find((q) => q.id === req.params.id || q.quoteNumber === req.params.id);
   if (!quotation) {
     res.status(404).json({ error: 'Quotation not found' });
@@ -1457,7 +1191,7 @@ app.get('/api/quotations/:id', requireStaffAuth, (req: Request, res: Response) =
   res.json({ quotation });
 });
 
-app.post('/api/quotations', requireStaffAuth, (req: Request, res: Response) => {
+app.post('/api/quotations', requireAdminAuth, async (req: Request, res: Response) => {
   const payload = req.body;
 
   if (!payload.recipientName || !payload.recipientEmail) {
@@ -1510,17 +1244,18 @@ app.post('/api/quotations', requireStaffAuth, (req: Request, res: Response) => {
 
   db.quotations.unshift(quote);
 
-  // If linked to request, update request status and record activity
   if (quote.requestId) {
     const reqItem = db.requests.find((r) => r.id === quote.requestId);
     if (reqItem && reqItem.status !== 'Quotation Sent') {
+      const prev = reqItem.status;
       reqItem.status = 'Quotation Preparation';
+      reqItem.isRead = true;
       db.requestActivity.push({
         id: `act-${Date.now()}`,
         requestId: reqItem.id,
-        actorName: 'Quotation Engine',
+        actorName: 'المدير العام',
         action: 'Quotation Generated',
-        previousStatus: reqItem.status,
+        previousStatus: prev,
         newStatus: 'Quotation Preparation',
         notes: `Formal quotation ${quote.quoteNumber} prepared for amount ${quote.currency} ${quote.grandTotal.toLocaleString()}.`,
         createdAt: new Date().toISOString(),
@@ -1528,11 +1263,11 @@ app.post('/api/quotations', requireStaffAuth, (req: Request, res: Response) => {
     }
   }
 
-  saveDb();
+  await saveDbSync();
   res.status(201).json({ success: true, quotation: quote });
 });
 
-app.patch('/api/quotations/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.patch('/api/quotations/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const quote = db.quotations.find((q) => q.id === req.params.id);
   if (!quote) {
     res.status(404).json({ error: 'Quotation not found' });
@@ -1545,38 +1280,8 @@ app.patch('/api/quotations/:id', requireStaffAuth, (req: Request, res: Response)
   if (paymentTerms !== undefined) quote.paymentTerms = paymentTerms;
 
   quote.updatedAt = new Date().toISOString();
-  saveDb();
 
-  res.json({ success: true, quotation: quote });
-});
-
-app.post('/api/quotations/:id/send-email', requireStaffAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const quote = db.quotations.find((q) => q.id === req.params.id);
-  if (!quote) {
-    res.status(404).json({ error: 'Quotation not found' });
-    return;
-  }
-
-  const lang = req.body?.language === 'ar' ? 'ar' : 'en';
-  const mail = buildQuotationEmail({ quotation: quote, language: lang });
-  const emailStatus = detectEmailProviderStatus(process.env);
-  let sent = false;
-
-  if (emailStatus.configured) {
-    const result = await sendRawEmail({
-      to: quote.recipientEmail,
-      replyTo: 'crm@flowlines.pro',
-      subject: mail.subject,
-      text: mail.text,
-      meta: { type: 'quotation', quoteNumber: quote.quoteNumber },
-    });
-    sent = result.ok;
-  }
-
-  quote.status = 'Sent';
-  quote.updatedAt = new Date().toISOString();
-
-  if (quote.requestId) {
+  if (status === 'Sent' && quote.requestId) {
     const reqItem = db.requests.find((r) => r.id === quote.requestId);
     if (reqItem && canTransitionRequestStatus(reqItem.status, 'Quotation Sent')) {
       const prev = reqItem.status;
@@ -1585,31 +1290,27 @@ app.post('/api/quotations/:id/send-email', requireStaffAuth, async (req: Authent
       db.requestActivity.push({
         id: `act-${Date.now()}`,
         requestId: reqItem.id,
-        actorName: req.authUser?.fullName || 'Operations Director',
+        actorName: 'المدير العام',
         action: 'Quotation Sent',
         previousStatus: prev,
         newStatus: 'Quotation Sent',
-        notes: `Quotation ${quote.quoteNumber} ${sent ? `emailed to ${quote.recipientEmail}` : 'marked as Sent (email secret pending)'}.`,
+        notes: `Quotation ${quote.quoteNumber} marked as Sent.`,
         createdAt: new Date().toISOString(),
       });
     }
   }
 
-  saveDb();
-  res.json({
-    success: true,
-    sent,
-    emailConfigured: emailStatus.configured,
-    quotation: quote,
-  });
+  await saveDbSync();
+
+  res.json({ success: true, quotation: quote });
 });
 
 // Invoices
-app.get('/api/invoices', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/invoices', requireAdminAuth, (req: Request, res: Response) => {
   res.json({ invoices: db.invoices });
 });
 
-app.post('/api/invoices', requireStaffAuth, (req: Request, res: Response) => {
+app.post('/api/invoices', requireAdminAuth, async (req: Request, res: Response) => {
   const payload = req.body;
   if (!payload.recipientName || !payload.recipientEmail) {
     res.status(400).json({ error: 'Recipient details required' });
@@ -1642,11 +1343,11 @@ app.post('/api/invoices', requireStaffAuth, (req: Request, res: Response) => {
   };
 
   db.invoices.unshift(invoice);
-  saveDb();
+  await saveDbSync();
   res.status(201).json({ success: true, invoice });
 });
 
-app.patch('/api/invoices/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.patch('/api/invoices/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const invoice = db.invoices.find((i) => i.id === req.params.id);
   if (!invoice) {
     res.status(404).json({ error: 'Invoice not found' });
@@ -1660,45 +1361,8 @@ app.patch('/api/invoices/:id', requireStaffAuth, (req: Request, res: Response) =
   if (notes !== undefined) invoice.notes = notes;
 
   invoice.updatedAt = new Date().toISOString();
-  saveDb();
+  await saveDbSync();
   res.json({ success: true, invoice });
-});
-
-app.post('/api/invoices/:id/send-email', requireStaffAuth, async (req: Request, res: Response) => {
-  const invoice = db.invoices.find((i) => i.id === req.params.id);
-  if (!invoice) {
-    res.status(404).json({ error: 'Invoice not found' });
-    return;
-  }
-
-  const lang = req.body?.language === 'ar' ? 'ar' : 'en';
-  const mail = buildInvoiceEmail({ invoice, language: lang });
-  const emailStatus = detectEmailProviderStatus(process.env);
-  let sent = false;
-
-  if (emailStatus.configured) {
-    const result = await sendRawEmail({
-      to: invoice.recipientEmail,
-      replyTo: 'crm@flowlines.pro',
-      subject: mail.subject,
-      text: mail.text,
-      meta: { type: 'invoice', invoiceNumber: invoice.invoiceNumber },
-    });
-    sent = result.ok;
-  }
-
-  if (invoice.status === 'Draft') {
-    invoice.status = 'Issued';
-    invoice.updatedAt = new Date().toISOString();
-    saveDb();
-  }
-
-  res.json({
-    success: true,
-    sent,
-    emailConfigured: emailStatus.configured,
-    invoice,
-  });
 });
 
 // CMS Website Content
@@ -1706,14 +1370,14 @@ app.get('/api/content', (req: Request, res: Response) => {
   res.json({ content: db.cmsContent });
 });
 
-app.put('/api/content', requireStaffAuth, (req: Request, res: Response) => {
+app.put('/api/content', requireAdminAuth, async (req: Request, res: Response) => {
   const { content } = req.body;
   if (!content) {
     res.status(400).json({ error: 'Content payload required' });
     return;
   }
   db.cmsContent = { ...db.cmsContent, ...content };
-  saveDb();
+  await saveDbSync();
   res.json({ success: true, content: db.cmsContent });
 });
 
@@ -1722,18 +1386,18 @@ app.get('/api/modules', (req: Request, res: Response) => {
   res.json({ modules: db.homeModules });
 });
 
-app.put('/api/modules', requireStaffAuth, (req: Request, res: Response) => {
+app.put('/api/modules', requireAdminAuth, async (req: Request, res: Response) => {
   const { modules } = req.body;
   if (!modules) {
     res.status(400).json({ error: 'Modules payload required' });
     return;
   }
   db.homeModules = { ...db.homeModules, ...modules };
-  saveDb();
+  await saveDbSync();
   res.json({ success: true, modules: db.homeModules });
 });
 
-app.put('/api/modules/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.put('/api/modules/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const moduleId = req.params.id;
   const { settings, enabled, order } = req.body;
 
@@ -1754,12 +1418,12 @@ app.put('/api/modules/:id', requireStaffAuth, (req: Request, res: Response) => {
     });
   }
 
-  saveDb();
+  await saveDbSync();
   res.json({ success: true, module: db.homeModules[moduleId], order: db.homeModules.modulesOrder });
 });
 
-// Testimonials Endpoints (public strictly sees 'approved'; staff can query all)
-app.get('/api/testimonials', optionalStaffAuth, (req: AuthenticatedRequest, res: Response) => {
+// Testimonials Endpoints (public strictly sees 'approved'; admin can query all)
+app.get('/api/testimonials', optionalAdminAuth, (req: AuthenticatedRequest, res: Response) => {
   const { status } = req.query;
   const allItems = db.homeModules?.testimonials_carousel?.items || [];
   if (!req.authUser?.authorized) {
@@ -1773,7 +1437,7 @@ app.get('/api/testimonials', optionalStaffAuth, (req: AuthenticatedRequest, res:
   }
 });
 
-app.post('/api/testimonials', rateLimitSubmissions, (req: Request, res: Response) => {
+app.post('/api/testimonials', rateLimitSubmissions, async (req: Request, res: Response) => {
   const { clientName, clientRole, clientCompany, rating, commentEn, commentAr } = req.body;
   if (!clientName || !rating || (!commentEn && !commentAr)) {
     res.status(400).json({ error: 'Name, rating, and feedback text required' });
@@ -1789,7 +1453,7 @@ app.post('/api/testimonials', rateLimitSubmissions, (req: Request, res: Response
     rating: Number(rating) || 5,
     commentEn: commentEn || commentAr,
     commentAr: commentAr || commentEn,
-    status: 'pending', // Requires admin moderation
+    status: 'pending',
     createdAt: new Date().toISOString(),
   };
 
@@ -1797,12 +1461,12 @@ app.post('/api/testimonials', rateLimitSubmissions, (req: Request, res: Response
     db.homeModules.testimonials_carousel = INITIAL_MODULES_CONFIG.testimonials_carousel;
   }
   db.homeModules.testimonials_carousel.items.unshift(newTestimonial);
-  saveDb();
+  await saveDbSync();
 
   res.status(201).json({ success: true, testimonial: newTestimonial, message: 'Testimonial submitted for review' });
 });
 
-app.patch('/api/testimonials/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.patch('/api/testimonials/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const id = req.params.id;
   const { status, rating, commentEn, commentAr } = req.body;
   const items = db.homeModules?.testimonials_carousel?.items || [];
@@ -1818,75 +1482,63 @@ app.patch('/api/testimonials/:id', requireStaffAuth, (req: Request, res: Respons
   if (commentEn !== undefined) target.commentEn = commentEn;
   if (commentAr !== undefined) target.commentAr = commentAr;
 
-  saveDb();
+  await saveDbSync();
   res.json({ success: true, testimonial: target });
 });
 
-app.delete('/api/testimonials/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.delete('/api/testimonials/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const id = req.params.id;
   if (db.homeModules?.testimonials_carousel?.items) {
     db.homeModules.testimonials_carousel.items = db.homeModules.testimonials_carousel.items.filter(
       (t: any) => t.id !== id
     );
-    saveDb();
+    await saveDbSync();
   }
   res.json({ success: true });
 });
 
-// Omnichannel Contact Messages
-app.get('/api/contact-messages', requireStaffAuth, (req: Request, res: Response) => {
+// Omnichannel Contact Messages -> Internal Inbox
+app.get('/api/contact-messages', requireAdminAuth, (req: Request, res: Response) => {
   res.json({ messages: db.contactMessages || [] });
 });
 
 app.post('/api/contact-messages', rateLimitSubmissions, async (req: Request, res: Response) => {
-  const { fullName, email, phone, subject, message, serviceInterest, channel, language } = req.body;
+  const { fullName, email, phone, subject, message, serviceInterest, language } = req.body;
   if (!fullName || !email || !message) {
     res.status(400).json({ error: 'Full name, email, and message content are required' });
     return;
   }
 
-  const validChannel: InquiryChannel = ['general', 'procurement', 'supplier', 'executive', 'consultation'].includes(channel)
-    ? channel
-    : 'general';
-
   const msgId = `msg-${Date.now()}`;
-  const emailNotice = await dispatchTransactionalEmail({
-    channel: validChannel,
-    referenceNumber: msgId.toUpperCase(),
-    recipientName: String(fullName).trim(),
-    language,
-    replyToEmail: String(email).trim(),
-    summaryText: [
-      `Contact ID: ${msgId.toUpperCase()}`,
-      `From: ${fullName} <${email}> (${phone || 'No phone'})`,
-      `Subject: ${subject || 'General Operations Inquiry'}`,
-      `Message:\n${message}`,
-    ].join('\n'),
-  });
+  const emailNotice = buildInternalInboxConfirmation(msgId.toUpperCase(), language);
 
   const newMessage = {
     id: msgId,
-    fullName,
-    email,
-    phone: phone || '',
-    subject: subject || 'General Operations Inquiry',
-    message,
+    fullName: String(fullName).trim(),
+    email: String(email).trim(),
+    phone: phone ? String(phone).trim() : '',
+    subject: subject ? String(subject).trim() : 'General Operations Inquiry',
+    message: String(message).trim(),
     serviceInterest: serviceInterest || 'General',
     routedTo: emailNotice.routedTo,
     status: 'new',
+    isRead: false,
+    starred: false,
+    archived: false,
+    internalNotes: '',
     createdAt: new Date().toISOString(),
   };
 
   db.contactMessages = db.contactMessages || [];
   db.contactMessages.unshift(newMessage);
-  saveDb();
+  await saveDbSync();
 
   res.status(201).json({ success: true, message: newMessage, emailNotice });
 });
 
-app.patch('/api/contact-messages/:id', requireStaffAuth, (req: Request, res: Response) => {
+app.patch('/api/contact-messages/:id', requireAdminAuth, async (req: Request, res: Response) => {
   const id = req.params.id;
-  const { status } = req.body;
+  const { status, isRead, starred, archived, internalNotes } = req.body;
   const msg = (db.contactMessages || []).find((m: any) => m.id === id);
 
   if (!msg) {
@@ -1895,12 +1547,26 @@ app.patch('/api/contact-messages/:id', requireStaffAuth, (req: Request, res: Res
   }
 
   if (status) msg.status = status;
-  saveDb();
+  if (typeof isRead === 'boolean') msg.isRead = isRead;
+  if (typeof starred === 'boolean') msg.starred = starred;
+  if (typeof archived === 'boolean') msg.archived = archived;
+  if (internalNotes !== undefined) msg.internalNotes = internalNotes;
+
+  await saveDbSync();
   res.json({ success: true, message: msg });
 });
 
+app.delete('/api/contact-messages/:id', requireAdminAuth, async (req: Request, res: Response) => {
+  const before = (db.contactMessages || []).length;
+  db.contactMessages = (db.contactMessages || []).filter((m: any) => m.id !== req.params.id);
+  if (db.contactMessages.length !== before) {
+    await saveDbSync();
+  }
+  res.json({ success: true });
+});
+
 // Live AI Content Generation Assistant (Gemini 4 Hydrogen via @google/genai)
-app.post('/api/ai/generate-content', requireStaffAuth, async (req: Request, res: Response) => {
+app.post('/api/ai/generate-content', requireAdminAuth, async (req: Request, res: Response) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     res.status(503).json({
@@ -1957,25 +1623,29 @@ app.get('/api/settings', (req: Request, res: Response) => {
   res.json({ settings: db.settings });
 });
 
-app.put('/api/settings', requireStaffAuth, requireAdminRole, (req: Request, res: Response) => {
+app.put('/api/settings', requireAdminAuth, async (req: Request, res: Response) => {
   const { settings } = req.body;
   if (!settings) {
     res.status(400).json({ error: 'Settings payload required' });
     return;
   }
   db.settings = { ...db.settings, ...settings };
-  saveDb();
+  await saveDbSync();
   res.json({ success: true, settings: db.settings });
 });
 
 // Operational Statistics (computed directly from real database records)
-app.get('/api/stats', requireStaffAuth, (req: Request, res: Response) => {
+app.get('/api/stats', requireAdminAuth, (req: Request, res: Response) => {
   const totalRequests = db.requests.length;
   const newRequests = db.requests.filter((r) => r.status === 'New').length;
   const activeRequests = db.requests.filter((r) => !['Completed', 'Cancelled', 'Rejected'].includes(r.status)).length;
   const quotationsCount = db.quotations.length;
   const suppliersCount = db.suppliers.length;
   const pendingSuppliers = db.suppliers.filter((s) => s.status === 'Pending Review').length;
+  const unreadInboxCount =
+    db.requests.filter((r) => r.isRead === false && !r.archived).length +
+    db.suppliers.filter((s) => s.isRead === false && !s.archived).length +
+    (db.contactMessages || []).filter((m) => m.isRead === false && !m.archived).length;
 
   const totalQuotedValue = db.quotations.reduce((acc, q) => acc + (q.grandTotal || 0), 0);
 
@@ -1996,107 +1666,183 @@ app.get('/api/stats', requireStaffAuth, (req: Request, res: Response) => {
     quotationsCount,
     suppliersCount,
     pendingSuppliers,
+    unreadInboxCount,
     totalQuotedValue,
     statusBreakdown,
     serviceBreakdown,
   });
 });
 
-// Firebase Verified Identity & Staff Directory Endpoints
-app.get('/api/auth/me', requireStaffAuth, (req: AuthenticatedRequest, res: Response) => {
-  res.json({ user: req.authUser });
+// -------------------------------------------------------------
+// SINGLE-ADMIN PASSWORD AUTHENTICATION ROUTES
+// -------------------------------------------------------------
+app.get('/api/auth/status', (req: Request, res: Response) => {
+  const state = getEffectivePasswordState();
+  const authenticated = verifyBearerSession(req);
+  res.json({
+    needsSetup: !state.configured,
+    envLocked: state.envLocked,
+    authenticated,
+    user: authenticated
+      ? {
+          id: 'admin',
+          fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
+          role: 'admin',
+        }
+      : null,
+  });
 });
 
-app.get('/api/auth/staff', requireStaffAuth, (_req: Request, res: Response) => {
-  res.json({ staff: db.users });
-});
-
-app.post('/api/auth/staff', requireStaffAuth, requireAdminRole, (req: Request, res: Response) => {
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-  const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
-  const role = req.body?.role === 'admin' ? 'admin' : 'staff';
-  const isActive = req.body?.isActive !== false;
-
-  if (!email || !/\S+@\S+\.\S+/.test(email)) {
-    res.status(400).json({ error: 'Valid email address is required' });
-    return;
-  }
-  if (!fullName || fullName.length < 2) {
-    res.status(400).json({ error: 'Staff full name is required' });
-    return;
-  }
-  if (email === BOOTSTRAP_ADMIN_EMAIL && (!isActive || role !== 'admin')) {
-    res.status(400).json({ error: 'Cannot downgrade or deactivate the bootstrapped owner account' });
+app.post('/api/auth/setup', rateLimitAuth, async (req: Request, res: Response) => {
+  const state = getEffectivePasswordState();
+  if (state.configured) {
+    res.status(409).json({
+      error: 'تم إعداد كلمة المرور مسبقاً. يرجى تسجيل الدخول أو تغييرها من داخل لوحة التحكم.',
+    });
     return;
   }
 
-  const existing = db.users.find((u) => u.email?.toLowerCase() === email);
-  if (existing) {
-    existing.fullName = fullName;
-    existing.role = role;
-    existing.isActive = isActive;
-    saveDb();
-    res.json({ success: true, member: existing, staff: db.users });
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const check = validatePasswordStrength(password);
+  if (!check.valid) {
+    res.status(400).json({ error: check.error || 'كلمة المرور غير صالحة.' });
     return;
   }
 
-  const member = {
-    id: `user-${Date.now()}`,
-    email,
-    fullName,
-    role,
-    isActive,
+  const passwordHash = hashPassword(password);
+  const pwdVersion = computePasswordVersion(passwordHash);
+  db.adminAuth = {
+    passwordHash,
+    pwdVersion,
+    updatedAt: new Date().toISOString(),
   };
-  db.users.push(member);
-  saveDb();
-  res.status(201).json({ success: true, member, staff: db.users });
+  await saveDbSync();
+
+  const token = signAdminToken(pwdVersion, SESSION_SECRET);
+  res.status(201).json({
+    success: true,
+    token,
+    envLocked: false,
+    user: {
+      id: 'admin',
+      fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
+      role: 'admin',
+    },
+  });
 });
 
-app.delete('/api/auth/staff/:email', requireStaffAuth, requireAdminRole, (req: Request, res: Response) => {
-  const email = decodeURIComponent(req.params.email || '').trim().toLowerCase();
-  if (!email || email === BOOTSTRAP_ADMIN_EMAIL) {
-    res.status(400).json({ error: 'Cannot delete the bootstrapped owner administrator account' });
+app.post('/api/auth/login', rateLimitAuth, (req: Request, res: Response) => {
+  const state = getEffectivePasswordState();
+  if (!state.configured) {
+    res.status(400).json({
+      error: 'لم يتم تعيين كلمة مرور بعد. يرجى إنشاء كلمة مرور لوحة التحكم أولاً.',
+      needsSetup: true,
+    });
     return;
   }
-  db.users = db.users.filter((u) => u.email?.toLowerCase() !== email);
-  saveDb();
-  res.json({ success: true, staff: db.users });
+
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!password) {
+    res.status(400).json({ error: 'يرجى إدخال كلمة المرور.' });
+    return;
+  }
+
+  let valid = false;
+  if (state.envPassword) {
+    valid = verifyTimingSafeString(password, state.envPassword);
+  } else if (db.adminAuth?.passwordHash) {
+    valid = verifyPasswordHash(password, db.adminAuth.passwordHash);
+  }
+
+  if (!valid) {
+    res.status(401).json({ error: 'كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مجدداً.' });
+    return;
+  }
+
+  const token = signAdminToken(state.pwdVersion, SESSION_SECRET);
+  res.json({
+    success: true,
+    token,
+    envLocked: state.envLocked,
+    user: {
+      id: 'admin',
+      fullName: 'سليم العبسي — المدير التنفيذي (CEO)',
+      role: 'admin',
+    },
+  });
 });
 
-// Cloud Hydration & Demo Data Cleanup (Authenticated Admin/Staff Operations)
-app.post('/api/admin/hydrate-from-cloud', requireStaffAuth, (req: Request, res: Response) => {
-  const { requests, suppliers, customers, quotations, invoices, contactMessages } = req.body || {};
-  let mergedCount = 0;
+app.get('/api/auth/me', requireAdminAuth, (req: AuthenticatedRequest, res: Response) => {
+  const state = getEffectivePasswordState();
+  res.json({ user: req.authUser, envLocked: state.envLocked });
+});
 
-  const mergeById = (existing: any[], incomingList: any[]) => {
-    if (!Array.isArray(incomingList)) return existing;
-    const map = new Map<string, any>();
-    for (const item of existing) {
-      if (item?.id) map.set(item.id, item);
-    }
-    for (const item of incomingList) {
-      if (item?.id && !map.has(item.id)) {
-        map.set(item.id, item);
-        mergedCount += 1;
-      }
-    }
-    return Array.from(map.values()).sort(
-      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-    );
+app.post('/api/auth/change-password', requireAdminAuth, async (req: Request, res: Response) => {
+  const state = getEffectivePasswordState();
+  if (state.envLocked) {
+    res.status(400).json({
+      error:
+        'كلمة المرور مقفلة حالياً بواسطة متغير البيئة ADMIN_PASSWORD في الاستضافة. احذف ADMIN_PASSWORD من إعدادات البيئة لتفعيل تغييرها مباشرة من هنا.',
+    });
+    return;
+  }
+
+  const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+  const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+
+  if (!db.adminAuth?.passwordHash || !verifyPasswordHash(currentPassword, db.adminAuth.passwordHash)) {
+    res.status(401).json({ error: 'كلمة المرور الحالية غير صحيحة.' });
+    return;
+  }
+
+  const check = validatePasswordStrength(newPassword);
+  if (!check.valid) {
+    res.status(400).json({ error: check.error || 'كلمة المرور الجديدة غير صالحة.' });
+    return;
+  }
+
+  const passwordHash = hashPassword(newPassword);
+  const pwdVersion = computePasswordVersion(passwordHash);
+  db.adminAuth = {
+    passwordHash,
+    pwdVersion,
+    updatedAt: new Date().toISOString(),
   };
+  await saveDbSync();
 
-  db.requests = mergeById(db.requests, requests);
-  db.suppliers = mergeById(db.suppliers, suppliers);
-  db.customers = mergeById(db.customers, customers);
-  db.quotations = mergeById(db.quotations, quotations);
-  db.invoices = mergeById(db.invoices, invoices);
-  db.contactMessages = mergeById(db.contactMessages, contactMessages);
-
-  if (mergedCount > 0) saveDb();
-  res.json({ success: true, mergedCount });
+  const token = signAdminToken(pwdVersion, SESSION_SECRET);
+  res.json({
+    success: true,
+    token,
+    message: 'تم تحديث كلمة مرور لوحة التحكم بنجاح.',
+  });
 });
 
-app.post('/api/admin/clear-demo-data', requireStaffAuth, requireAdminRole, (req: Request, res: Response) => {
+app.post('/api/auth/logout', (_req: Request, res: Response) => {
+  res.json({ success: true });
+});
+
+// Storage & Supabase Status + Demo Cleanup
+app.get('/api/admin/storage-status', requireAdminAuth, async (_req: Request, res: Response) => {
+  // Perform a lightweight check if configured but not yet confirmed connected
+  if (supabaseStore.getStatus().configured && !supabaseStore.getStatus().tablesReady) {
+    await supabaseStore.loadState();
+  }
+  res.json({
+    supabase: supabaseStore.getStatus(),
+    setupSql: SUPABASE_SETUP_SQL,
+    counts: {
+      requests: db.requests.length,
+      customers: db.customers.length,
+      suppliers: db.suppliers.length,
+      quotations: db.quotations.length,
+      invoices: db.invoices.length,
+      messages: db.contactMessages.length,
+    },
+  });
+});
+
+app.post('/api/admin/clear-demo-data', requireAdminAuth, async (req: Request, res: Response) => {
   const mode = req.body?.mode === 'all_operations' ? 'all_operations' : 'demo_only';
   const DEMO_REQUEST_IDS = new Set(['req-01', 'req-02']);
   const DEMO_CUSTOMER_IDS = new Set(['cust-01', 'cust-02']);
@@ -2124,9 +1870,7 @@ app.post('/api/admin/clear-demo-data', requireStaffAuth, requireAdminRole, (req:
     db.contactMessages = db.contactMessages.filter((m) => !DEMO_MSG_IDS.has(m.id));
   }
 
-  // Keep only non-owner real staff accounts
-  db.users = db.users.filter((u) => u.isActive !== false);
-  saveDb();
+  await saveDbSync();
 
   res.json({
     success: true,
@@ -2146,6 +1890,26 @@ app.post('/api/admin/clear-demo-data', requireStaffAuth, requireAdminRole, (req:
 // VITE DEV SERVER INTEGRATION
 // -------------------------------------------------------------
 async function startServer() {
+  // Hydrate persistent state from Supabase if configured
+  if (supabaseStore.getStatus().configured) {
+    const cloudState = await supabaseStore.loadState<Partial<DatabaseState>>();
+    if (cloudState) {
+      db = hydrateMissingDefaults(cloudState);
+      if (sanitizeAndMigrateDatabase(db)) {
+        writeLocalDb();
+        await supabaseStore.saveState(db);
+      } else {
+        writeLocalDb();
+      }
+      console.log('Hydrated FLOW LINES platform state from Supabase cloud storage.');
+    } else if (supabaseStore.getStatus().tablesReady) {
+      await supabaseStore.saveState(db);
+      console.log('Seeded initial FLOW LINES state into Supabase cloud storage.');
+    } else {
+      console.warn('Supabase configured but tables not ready yet:', supabaseStore.getStatus().lastError);
+    }
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   if (!isProduction) {

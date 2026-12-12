@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { ServiceItem } from '../types';
 import { HomeModulesRegistry } from '../types/modules';
 import { INITIAL_MODULES_CONFIG } from '../data/initialModules';
-import { fetchPublicSiteConfig } from '../services/firestoreSync';
 
 import { HeaderHeroModule } from '../components/modules/HeaderHeroModule';
 import { CinematicSliderModule } from '../components/modules/CinematicSliderModule';
@@ -38,15 +37,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const fetchModules = async () => {
     try {
-      const cloudModules = await fetchPublicSiteConfig<HomeModulesRegistry>('homeModules');
-      if (cloudModules && Array.isArray(cloudModules.modulesOrder)) {
-        setModulesConfig(cloudModules);
-        return;
-      }
       const res = await fetch('/api/modules');
       if (res.ok) {
         const data = await res.json();
-        if (data.modules && data.modules.modulesOrder) {
+        if (data.modules && Array.isArray(data.modules.modulesOrder)) {
           setModulesConfig(data.modules);
         }
       }

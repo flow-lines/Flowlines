@@ -58,6 +58,9 @@ export interface ProcurementRequest {
   assignedTo?: string | null;
   assignedToName?: string;
   internalNotes?: string;
+  isRead?: boolean;
+  starred?: boolean;
+  archived?: boolean;
   attachments: Attachment[];
   createdAt: string;
   updatedAt: string;
@@ -86,6 +89,9 @@ export interface SupplierRecord {
   capabilitiesSummary: string;
   status: 'Pending Review' | 'Under Assessment' | 'Approved' | 'Suspended' | 'Rejected';
   reviewNotes?: string;
+  isRead?: boolean;
+  starred?: boolean;
+  archived?: boolean;
   documents: SupplierDocument[];
   createdAt: string;
   updatedAt: string;
@@ -223,9 +229,26 @@ export interface CMSContent {
   }[];
 }
 
+export interface ContactMessageRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+  serviceInterest?: string;
+  routedTo?: string;
+  status: string;
+  internalNotes?: string;
+  isRead?: boolean;
+  starred?: boolean;
+  archived?: boolean;
+  createdAt: string;
+}
+
 export interface AdminUser {
   id: string;
-  email: string;
+  email?: string;
   fullName: string;
-  role: 'admin' | 'staff';
+  role: 'admin';
 }
