@@ -2,21 +2,10 @@
   "services": [
     {
       "id": "solar_energy",
-      "titleEn": "Solar Energy Solutions",
-      "titleAr": "حلول الطاقة الشمسية",
-      "categoryGroup": "energy",
-      "displayOrder": 1,
-      "overviewEn": "Engineered renewable solar energy equipment and turnkey off-grid power solutions tailored for field installations and mission-critical facilities.",
-      "overviewAr": "معدات وأنظمة الطاقة الشمسية المتجددة وحلول الطاقة المستقلة المصممة خصيصاً للمنشآت والمواقع الميدانية الحيوية.",
-      "scopeEn": "Supply of Tier-1 photovoltaic panels, hybrid and off-grid inverters, battery energy storage systems (BESS), solar pumping kits, and balance of system (BOS) components.",
       "scopeAr": "توريد ألواح شمسية فوتوفولتية من الفئة الأولى، محولات طاقة هجينة ومستقلة، أنظمة تخزين الطاقة بالبطاريات، مجموعات الضخ الشمسي، ومكونات التركيب والربط.",
-      "examplesEn": [
-        "Mono PERC Solar Panels (450W - 550W)",
-        "Hybrid Three-Phase Inverters (5kW - 50kW)",
-        "LiFePO4 Lithium Energy Storage Racks",
-        "Deep-well Solar Submersible Pumping Systems",
-        "Industrial Mounting Structures & Cabling"
-      ],
+      "scopeEn": "Supply of Tier-1 photovoltaic panels, hybrid and off-grid inverters, battery energy storage systems (BESS), solar pumping kits, and balance of system (BOS) components.",
+      "titleAr": "حلول الطاقة الشمسية",
+      "titleEn": "Solar Energy Solutions",
       "examplesAr": [
         "ألواح شمسية مونو بيرك عالية الكفاءة (450-550 واط)",
         "محولات طاقة هجينة ثلاثية الطور (5-50 كيلوواط)",
@@ -24,36 +13,36 @@
         "أنظمة ضخ مياه الآبار بالطاقة الشمسية",
         "هياكل تثبيت مجلفنة وكابلات خاصة"
       ],
+      "examplesEn": [
+        "Mono PERC Solar Panels (450W - 550W)",
+        "Hybrid Three-Phase Inverters (5kW - 50kW)",
+        "LiFePO4 Lithium Energy Storage Racks",
+        "Deep-well Solar Submersible Pumping Systems",
+        "Industrial Mounting Structures & Cabling"
+      ],
+      "overviewAr": "معدات وأنظمة الطاقة الشمسية المتجددة وحلول الطاقة المستقلة المصممة خصيصاً للمنشآت والمواقع الميدانية الحيوية.",
+      "overviewEn": "Engineered renewable solar energy equipment and turnkey off-grid power solutions tailored for field installations and mission-critical facilities.",
+      "useCasesAr": [
+        "المجمعات الميدانية الإنسانية والمستشفيات الميدانية",
+        "مشاريع ضخ المياه الزراعية للمجتمعات الريفية",
+        "أنظمة الطاقة الاحتياطية المستمرة للمنشآت التجارية",
+        "أبراج الاتصالات والمحطات النائية خارج الشبكة"
+      ],
       "useCasesEn": [
         "Remote humanitarian compounds & field hospitals",
         "Agricultural solar water pumping programs",
         "Commercial continuous backup power systems",
         "Off-grid telecommunications transmission towers"
       ],
-      "useCasesAr": [
-        "المجمعات الميدانية الإنسانية والمستشفيات الميدانية",
-        "مشاريع ضخ المياه الزراعية للمجتمعات الريفية",
-        "أنظمة الطاقة الاحتياطية المستمرة للمنشآت التجارية",
-        "أبراج الاتصالات والمحطات النائية خارج الشبكة"
-      ]
+      "displayOrder": 1,
+      "categoryGroup": "energy"
     },
     {
       "id": "air_conditioning_refrigeration",
-      "titleEn": "Air Conditioning & Refrigeration",
-      "titleAr": "التكييف والتبريد",
-      "categoryGroup": "technical",
-      "displayOrder": 2,
-      "overviewEn": "Heavy-duty commercial HVAC installations, cold chain storage systems, and specialized refrigeration units for sensitive storage.",
-      "overviewAr": "أنظمة التكييف والتهوية التجارية، وحلول سلاسل التبريد والتخزين المبرد للمواد الحساسة والحرجة.",
-      "scopeEn": "Supply of commercial split and VRF air conditioning systems, cold rooms for pharmaceuticals and perishables, solar direct-drive vaccine refrigerators, and compressor condensing units.",
       "scopeAr": "توريد أنظمة التكييف المنفصل وأنظمة VRF المركزية، غرف التبريد والتجميد للمستودعات، ثلاجات حفظ اللقاحات بالطاقة الشمسية، ووحدات التكثيف والضواغط الصناعية.",
-      "examplesEn": [
-        "VRF Multi-Zone Air Conditioning Systems",
-        "Modular Cold Storage & Freezer Walk-in Rooms",
-        "Solar Direct-Drive (SDD) Vaccine Refrigerators",
-        "Precision Cooling Systems for Data Rooms",
-        "Refrigerated Transport Chiller Units"
-      ],
+      "scopeEn": "Supply of commercial split and VRF air conditioning systems, cold rooms for pharmaceuticals and perishables, solar direct-drive vaccine refrigerators, and compressor condensing units.",
+      "titleAr": "التكييف والتبريد",
+      "titleEn": "Air Conditioning & Refrigeration",
       "examplesAr": [
         "أنظمة تكييف متغيرة التدفق VRF للمباني",
         "غرف تخزين مبردة ومجمدة معيارية للمستودعات",
@@ -61,36 +50,36 @@
         "وحدات تبريد دقيقة لمراكز البيانات والشبكات",
         "وحدات التبريد لشاحنات نقل المواد الغذائية"
       ],
+      "examplesEn": [
+        "VRF Multi-Zone Air Conditioning Systems",
+        "Modular Cold Storage & Freezer Walk-in Rooms",
+        "Solar Direct-Drive (SDD) Vaccine Refrigerators",
+        "Precision Cooling Systems for Data Rooms",
+        "Refrigerated Transport Chiller Units"
+      ],
+      "overviewAr": "أنظمة التكييف والتهوية التجارية، وحلول سلاسل التبريد والتخزين المبرد للمواد الحساسة والحرجة.",
+      "overviewEn": "Heavy-duty commercial HVAC installations, cold chain storage systems, and specialized refrigeration units for sensitive storage.",
+      "useCasesAr": [
+        "مستودعات حفظ الأدوية وسلاسل تبريد اللقاحات",
+        "مستودعات تخزين وتوزيع المواد الغذائية القابلة للتلف",
+        "غرف الخوادم ومراكز البيانات الحساسة للحرارة",
+        "المجمعات الإدارية والمباني المؤسسية الحكومية"
+      ],
       "useCasesEn": [
         "Pharmaceutical cold-chain security & vaccine hubs",
         "Perishable food distribution warehouses",
         "Server room & data center temperature stabilization",
         "Government & institutional administrative complexes"
       ],
-      "useCasesAr": [
-        "مستودعات حفظ الأدوية وسلاسل تبريد اللقاحات",
-        "مستودعات تخزين وتوزيع المواد الغذائية القابلة للتلف",
-        "غرف الخوادم ومراكز البيانات الحساسة للحرارة",
-        "المجمعات الإدارية والمباني المؤسسية الحكومية"
-      ]
+      "displayOrder": 2,
+      "categoryGroup": "technical"
     },
     {
       "id": "electrical_supplies",
-      "titleEn": "Electrical Materials & Supplies",
-      "titleAr": "المواد والمستلزمات الكهربائية",
-      "categoryGroup": "technical",
-      "displayOrder": 3,
-      "overviewEn": "Certified electrical power transmission, distribution, and circuit protection components conforming to international safety standards.",
-      "overviewAr": "مستلزمات نقل وتوزيع الطاقة الكهربائية ومعدات الحماية والمفاتيح المعتمدة وفق المعايير والمواصفات الدولية.",
-      "scopeEn": "Low and medium voltage cables, switchgear, distribution boards, industrial circuit breakers, step-down transformers, conduits, grounding kits, and wiring accessories.",
       "scopeAr": "كابلات الجهد المنخفض والمتوسط، لوحات التوزيع الرئيسية والفرعية، قواطع التيار الصناعية، محولات التوزيع، مجاري الكابلات، ومستلزمات التأريض والسلامة الكهربائية.",
-      "examplesEn": [
-        "Armored Copper XLPE Low-Voltage Power Cables",
-        "Main Distribution Boards (MDB) & Sub-Panels",
-        "Industrial Molded Case Circuit Breakers (MCCB)",
-        "Dry-Type & Oil-Immersed Step-Down Transformers",
-        "Copper Earth Rods & Lightning Protection Kits"
-      ],
+      "scopeEn": "Low and medium voltage cables, switchgear, distribution boards, industrial circuit breakers, step-down transformers, conduits, grounding kits, and wiring accessories.",
+      "titleAr": "المواد والمستلزمات الكهربائية",
+      "titleEn": "Electrical Materials & Supplies",
       "examplesAr": [
         "كابلات نحاسية مسلحة معزولة بالـ XLPE للجهد المنخفض",
         "لوحات توزيع رئيسية وفرعية بمواصفات معتمدة",
@@ -98,36 +87,36 @@
         "محولات توزيع كهربائية جافة ومغمورة بالزيت",
         "أقطاب تأريض نحاسية وأنظمة حماية من الصواعق"
       ],
+      "examplesEn": [
+        "Armored Copper XLPE Low-Voltage Power Cables",
+        "Main Distribution Boards (MDB) & Sub-Panels",
+        "Industrial Molded Case Circuit Breakers (MCCB)",
+        "Dry-Type & Oil-Immersed Step-Down Transformers",
+        "Copper Earth Rods & Lightning Protection Kits"
+      ],
+      "overviewAr": "مستلزمات نقل وتوزيع الطاقة الكهربائية ومعدات الحماية والمفاتيح المعتمدة وفق المعايير والمواصفات الدولية.",
+      "overviewEn": "Certified electrical power transmission, distribution, and circuit protection components conforming to international safety standards.",
+      "useCasesAr": [
+        "مشاريع إعادة تأهيل شبكات التوزيع المحلية",
+        "تحديث وتوسعة التجهيزات الكهربائية للمجمعات الصناعية",
+        "شبكات توزيع الكهرباء في المواقع والمخيمات الميدانية",
+        "التأسيسات الكهربائية للمباني والمنشآت الجديدة"
+      ],
       "useCasesEn": [
         "Municipal infrastructure rehabilitation projects",
         "Industrial compound electrical retrofitting",
         "Emergency power distribution at displacement camps",
         "New institutional building power installations"
       ],
-      "useCasesAr": [
-        "مشاريع إعادة تأهيل شبكات التوزيع المحلية",
-        "تحديث وتوسعة التجهيزات الكهربائية للمجمعات الصناعية",
-        "شبكات توزيع الكهرباء في المواقع والمخيمات الميدانية",
-        "التأسيسات الكهربائية للمباني والمنشآت الجديدة"
-      ]
+      "displayOrder": 3,
+      "categoryGroup": "technical"
     },
     {
       "id": "maintenance_installation",
-      "titleEn": "Maintenance & Installation",
-      "titleAr": "الصيانة والتركيب",
-      "categoryGroup": "technical",
-      "displayOrder": 4,
-      "overviewEn": "Specialized electro-mechanical tooling, installation hardware, spare parts packages, and preventive maintenance supplies for facility systems.",
-      "overviewAr": "معدات وأدوات التركيب الكهروميكانيكية المتخصصة، باقات قطع الغيار ومستلزمات الصيانة الوقائية للأنظمة والمرافق.",
-      "scopeEn": "Professional technician tooling sets, installation fittings, hydraulic/mechanical spare kits, calibration testing instruments, and preventive overhaul packages.",
       "scopeAr": "حقائب وأطقم أدوات فنية متكاملة، ملحقات التثبيت والتركيب، باقات قطع الغيار الميكانيكية والهيدروليكية، وأجهزة الفحص والمعايرة المتطورة.",
-      "examplesEn": [
-        "Comprehensive Electro-Mechanical Technician Tool Kits",
-        "Digital Multimeters, Thermal Imagers & Clamp Meters",
-        "Standardized Spare Part Overhaul Kits",
-        "Heavy-Duty Fasteners, Anchors & Mounting Brackets",
-        "Safety PPE Kits for Technical Field Crews"
-      ],
+      "scopeEn": "Professional technician tooling sets, installation fittings, hydraulic/mechanical spare kits, calibration testing instruments, and preventive overhaul packages.",
+      "titleAr": "الصيانة والتركيب",
+      "titleEn": "Maintenance & Installation",
       "examplesAr": [
         "حقائب أدوات فنية متكاملة للصيانة الكهروميكانيكية",
         "أجهزة قياس رقمية وكاميرات تصوير حراري معتمدة",
@@ -135,36 +124,36 @@
         "مثبتات صناعية مجلفنة وحوامل تثبيت معتمدة",
         "معدات السلامة والوقاية الشخصية للفرق الفنية"
       ],
+      "examplesEn": [
+        "Comprehensive Electro-Mechanical Technician Tool Kits",
+        "Digital Multimeters, Thermal Imagers & Clamp Meters",
+        "Standardized Spare Part Overhaul Kits",
+        "Heavy-Duty Fasteners, Anchors & Mounting Brackets",
+        "Safety PPE Kits for Technical Field Crews"
+      ],
+      "overviewAr": "معدات وأدوات التركيب الكهروميكانيكية المتخصصة، باقات قطع الغيار ومستلزمات الصيانة الوقائية للأنظمة والمرافق.",
+      "overviewEn": "Specialized electro-mechanical tooling, installation hardware, spare parts packages, and preventive maintenance supplies for facility systems.",
+      "useCasesAr": [
+        "عقود الصيانة الوقائية الدورية لإدارة المرافق والمنشآت",
+        "خدمات التوريد الفني للمجمعات الميدانية والمحطات",
+        "الدعم الفني الطارئ لمرافق الخدمات والبنية التحتية",
+        "تجهيز مقاولي التركيبات بالمعدات والمواد المعتمدة"
+      ],
       "useCasesEn": [
         "Facility management preventive maintenance contracts",
         "Remote compound equipment maintenance logistics",
         "Emergency repair support for municipal utilities",
         "Installation contractor procurement packages"
       ],
-      "useCasesAr": [
-        "عقود الصيانة الوقائية الدورية لإدارة المرافق والمنشآت",
-        "خدمات التوريد الفني للمجمعات الميدانية والمحطات",
-        "الدعم الفني الطارئ لمرافق الخدمات والبنية التحتية",
-        "تجهيز مقاولي التركيبات بالمعدات والمواد المعتمدة"
-      ]
+      "displayOrder": 4,
+      "categoryGroup": "technical"
     },
     {
       "id": "electronic_devices",
-      "titleEn": "Electronic Devices & Equipment",
-      "titleAr": "الأجهزة والمعدات الإلكترونية",
-      "categoryGroup": "supplies",
-      "displayOrder": 5,
-      "overviewEn": "Enterprise-grade computing hardware, ruggedized mobile field devices, telecommunications gear, and continuous power protection devices.",
-      "overviewAr": "أجهزة الحوسبة المؤسسية، الأجهزة الميدانية المعززة، معدات الاتصالات، ووحدات الحماية وتزويد الطاقة غير المنقطعة.",
-      "scopeEn": "Enterprise desktop PCs, rugged laptops/tablets, VHF/HF field radios, online double-conversion UPS units, biometric access controllers, and surveillance CCTV arrays.",
       "scopeAr": "أجهزة الحواسيب المكتبية والمحمولة المعززة، أجهزة الاتصال اللاسلكي الميدانية، وحدات التزويد المستمر بالطاقة UPS، أجهزة الحضور والتحكم بالدخول، وأنظمة المراقبة المرئية.",
-      "examplesEn": [
-        "Ruggedized Field Tablets with GPS & Barcode Readers",
-        "Online Double-Conversion Rack UPS Systems (6kVA-20kVA)",
-        "Enterprise Workstation & Server Systems",
-        "VHF Handheld & Base-Station Communication Radios",
-        "High-Definition IP Security Surveillance Systems"
-      ],
+      "scopeEn": "Enterprise desktop PCs, rugged laptops/tablets, VHF/HF field radios, online double-conversion UPS units, biometric access controllers, and surveillance CCTV arrays.",
+      "titleAr": "الأجهزة والمعدات الإلكترونية",
+      "titleEn": "Electronic Devices & Equipment",
       "examplesAr": [
         "أجهزة لوحية ميدانية معززة تدعم نظام الملاحة وقارئ الباركود",
         "أنظمة UPS لحماية الأجهزة الحساسة وتزويد الطاقة المستمرة",
@@ -172,36 +161,36 @@
         "أجهزة اتصال لاسلكية يدوية وثابتة للمهام الميدانية",
         "كاميرات مراقبة شبكية عالية الدقة مع وحدات تسجيل رقمية"
       ],
+      "examplesEn": [
+        "Ruggedized Field Tablets with GPS & Barcode Readers",
+        "Online Double-Conversion Rack UPS Systems (6kVA-20kVA)",
+        "Enterprise Workstation & Server Systems",
+        "VHF Handheld & Base-Station Communication Radios",
+        "High-Definition IP Security Surveillance Systems"
+      ],
+      "overviewAr": "أجهزة الحوسبة المؤسسية، الأجهزة الميدانية المعززة، معدات الاتصالات، ووحدات الحماية وتزويد الطاقة غير المنقطعة.",
+      "overviewEn": "Enterprise-grade computing hardware, ruggedized mobile field devices, telecommunications gear, and continuous power protection devices.",
+      "useCasesAr": [
+        "فرق المسح الميداني والتقييم في المنظمات الإنسانية",
+        "التجهيزات الرقمية لمقرات المؤسسات والشركات",
+        "أنظمة المراقبة والتحكم بالدخول للمنشآت والمجمعات",
+        "تجهيز غرف العمليات ومراكز الاستجابة للطوارئ"
+      ],
       "useCasesEn": [
         "Humanitarian field assessment & survey deployments",
         "Institutional headquarters IT operations",
         "Border & compound security perimeter monitoring",
         "Emergency response command center setups"
       ],
-      "useCasesAr": [
-        "فرق المسح الميداني والتقييم في المنظمات الإنسانية",
-        "التجهيزات الرقمية لمقرات المؤسسات والشركات",
-        "أنظمة المراقبة والتحكم بالدخول للمنشآت والمجمعات",
-        "تجهيز غرف العمليات ومراكز الاستجابة للطوارئ"
-      ]
+      "displayOrder": 5,
+      "categoryGroup": "supplies"
     },
     {
       "id": "digital_systems",
-      "titleEn": "Digital Systems & Smart Solutions",
-      "titleAr": "الأنظمة الرقمية والحلول الذكية",
-      "categoryGroup": "technical",
-      "displayOrder": 6,
-      "overviewEn": "Network infrastructure hardware, satellite communication terminals, IoT environmental sensors, and smart automation modules.",
-      "overviewAr": "البنية التحتية للشبكات السلكية واللاسلكية، محطات الاتصال الفضائي، مستشعرات إنترنت الأشياء والحلول الذكية.",
-      "scopeEn": "Managed PoE switches, enterprise Wi-Fi 6 access points, VSAT satellite terminals, IoT temperature/humidity dataloggers, and smart energy meters.",
       "scopeAr": "موزعات الشبكة المدارة PoE، نقاط الوصول اللاسلكي المؤسسية Wi-Fi 6، محطات الاتصال بالأقمار الصناعية VSAT، مسجلات بيانات الرطوبة والحرارة الذكية، وعدادات الطاقة الرقمية.",
-      "examplesEn": [
-        "Managed 24/48-Port Gigabit PoE+ Enterprise Switches",
-        "Long-Range Outdoor Enterprise Wireless APs",
-        "Portable Fixed/Mobile VSAT Terminals",
-        "Cold-Storage IoT Telemetry Sensor Gateways",
-        "Digital Smart Energy Meters with Modbus/Cloud Sync"
-      ],
+      "scopeEn": "Managed PoE switches, enterprise Wi-Fi 6 access points, VSAT satellite terminals, IoT temperature/humidity dataloggers, and smart energy meters.",
+      "titleAr": "الأنظمة الرقمية والحلول الذكية",
+      "titleEn": "Digital Systems & Smart Solutions",
       "examplesAr": [
         "موزعات شبكة مدارة 24/48 منفذ تدعم تقنية PoE+",
         "نقاط وصول لاسلكية خارجية للمسافات البعيدة والمجمعات",
@@ -209,36 +198,36 @@
         "بوابات استشعار حرارة ورطوبة ذكية للمستودعات وغرف التبريد",
         "عدادات استهلاك الطاقة الرقمية الذكية مع دعم الربط الشبكي"
       ],
+      "examplesEn": [
+        "Managed 24/48-Port Gigabit PoE+ Enterprise Switches",
+        "Long-Range Outdoor Enterprise Wireless APs",
+        "Portable Fixed/Mobile VSAT Terminals",
+        "Cold-Storage IoT Telemetry Sensor Gateways",
+        "Digital Smart Energy Meters with Modbus/Cloud Sync"
+      ],
+      "overviewAr": "البنية التحتية للشبكات السلكية واللاسلكية، محطات الاتصال الفضائي، مستشعرات إنترنت الأشياء والحلول الذكية.",
+      "overviewEn": "Network infrastructure hardware, satellite communication terminals, IoT environmental sensors, and smart automation modules.",
+      "useCasesAr": [
+        "تأمين الاتصال الفضائي والإنترنت للمجمعات الإنسانية النائية",
+        "مراقبة ومطابقة درجات الحرارة في المستودعات الصيدلانية",
+        "البنية التحتية لشبكات الاتصال للمقرات التعليمية والمؤسسية",
+        "أنظمة القياس والتحكم الذكي بالمرافق الخدمية"
+      ],
       "useCasesEn": [
         "Remote mission compound satellite internet connectivity",
         "Pharmaceutical warehouse climate tracking compliance",
         "Institutional campus network infrastructure",
         "Municipal smart utility monitoring setups"
       ],
-      "useCasesAr": [
-        "تأمين الاتصال الفضائي والإنترنت للمجمعات الإنسانية النائية",
-        "مراقبة ومطابقة درجات الحرارة في المستودعات الصيدلانية",
-        "البنية التحتية لشبكات الاتصال للمقرات التعليمية والمؤسسية",
-        "أنظمة القياس والتحكم الذكي بالمرافق الخدمية"
-      ]
+      "displayOrder": 6,
+      "categoryGroup": "technical"
     },
     {
       "id": "stationery_printing",
-      "titleEn": "Stationery & Printing Supplies",
-      "titleAr": "القرطاسية ومستلزمات الطباعة",
-      "categoryGroup": "supplies",
-      "displayOrder": 7,
-      "overviewEn": "Bulk administrative paper products, certified archival supplies, OEM printing consumables, and specialized institutional forms.",
-      "overviewAr": "مستلزمات القرطاسية المكتبية بالجملة، المواد الأرشيفية المعتمدة، أحبار ومستهلكات الطباعة الأصلية، والمطبوعات المؤسسية.",
-      "scopeEn": "Bulk copier paper (A4/A3), high-capacity toner cartridges, security watermark paper, document archiving boxes, thermal POS rolls, and customized stationery kits.",
       "scopeAr": "ورق تصوير مكتبي عالي الجودة بالجملة، أحبار الطباعة الأصلية عالية السعة، الورق المؤمن، صناديق وحوافظ الأرشفة، ورق الفواتير الحراري، وأطقم القرطاسية الجاهزة.",
-      "examplesEn": [
-        "FSC-Certified 80gsm High-Brightness A4 Copy Paper Pallets",
-        "Original Equipment Manufacturer (OEM) Laser Cartridges",
-        "Heavy-Duty Reinforced Archival Document Storage Boxes",
-        "Watermarked & Serialized Official Voucher Paper",
-        "Pre-Packaged Administrative Office Supply Kits"
-      ],
+      "scopeEn": "Bulk copier paper (A4/A3), high-capacity toner cartridges, security watermark paper, document archiving boxes, thermal POS rolls, and customized stationery kits.",
+      "titleAr": "القرطاسية ومستلزمات الطباعة",
+      "titleEn": "Stationery & Printing Supplies",
       "examplesAr": [
         "منصات ورق تصوير مكتبي A4 بوزن 80 جرام معتمد ومطابق للمعايير",
         "خراطيش حبر ليزرية أصلية تدعم الطباعة عالية الكثافة",
@@ -246,36 +235,36 @@
         "أوراق وسندات رسمية مؤمنة مرقمة تسلسلياً",
         "حقائب وحزم مكتبية متكاملة للفرق الإدارية والميدانية"
       ],
+      "examplesEn": [
+        "FSC-Certified 80gsm High-Brightness A4 Copy Paper Pallets",
+        "Original Equipment Manufacturer (OEM) Laser Cartridges",
+        "Heavy-Duty Reinforced Archival Document Storage Boxes",
+        "Watermarked & Serialized Official Voucher Paper",
+        "Pre-Packaged Administrative Office Supply Kits"
+      ],
+      "overviewAr": "مستلزمات القرطاسية المكتبية بالجملة، المواد الأرشيفية المعتمدة، أحبار ومستهلكات الطباعة الأصلية، والمطبوعات المؤسسية.",
+      "overviewEn": "Bulk administrative paper products, certified archival supplies, OEM printing consumables, and specialized institutional forms.",
+      "useCasesAr": [
+        "عمليات التسجيل والتوثيق الميداني والإحصائي",
+        "تأمين الاحتياجات الإدارية والمكتبية المستمرة للمؤسسات",
+        "قسائم وسجلات توزيع المساعدات والتوثيق المالي",
+        "تجهيز مراكز التدريب والامتحانات والمؤسسات التعليمية"
+      ],
       "useCasesEn": [
         "Nationwide census & registration operations",
         "Institutional back-office administrative replenishment",
         "Humanitarian voucher & receipt distribution campaigns",
         "Educational institutions & examination center supplies"
       ],
-      "useCasesAr": [
-        "عمليات التسجيل والتوثيق الميداني والإحصائي",
-        "تأمين الاحتياجات الإدارية والمكتبية المستمرة للمؤسسات",
-        "قسائم وسجلات توزيع المساعدات والتوثيق المالي",
-        "تجهيز مراكز التدريب والامتحانات والمؤسسات التعليمية"
-      ]
+      "displayOrder": 7,
+      "categoryGroup": "supplies"
     },
     {
       "id": "food_supplies",
-      "titleEn": "Food Supplies",
-      "titleAr": "المواد الغذائية والتموينية",
-      "categoryGroup": "supplies",
-      "displayOrder": 8,
-      "overviewEn": "Bulk dry food commodities, fortified food products, emergency ration kits, and stable institutional pantry provisions conforming to international standards.",
-      "overviewAr": "المواد الغذائية التموينية الجافة بالجملة، الأغذية المدعمة، الحصص الغذائية للطوارئ، والتموين المؤسسي المطابق للاشتراطات الصحية.",
-      "scopeEn": "Bulk grains, fortified wheat flour, edible cooking oils, pulses and legumes, canned proteins, emergency survival rations, and custom dry food baskets.",
       "scopeAr": "الحبوب الأساسية بالجملة، الدقيق المدعم بالفيتامينات، زيوت الطعام النباتية المكررة، البقوليات الجافة، المعلبات الغذائية، وسلال التموين الجافة المخصصة.",
-      "examplesEn": [
-        "Fortified Wheat Flour & Parboiled Rice (25kg / 50kg)",
-        "Refined Sunflower & Vegetable Cooking Oils (Tins / Jerricans)",
-        "Assorted Dried Legumes (Lentils, Chickpeas, Beans)",
-        "High-Protein Canned Goods (Tuna, Sardines, Canned Beans)",
-        "Standardized Humanitarian Family Food Parcels"
-      ],
+      "scopeEn": "Bulk grains, fortified wheat flour, edible cooking oils, pulses and legumes, canned proteins, emergency survival rations, and custom dry food baskets.",
+      "titleAr": "المواد الغذائية والتموينية",
+      "titleEn": "Food Supplies",
       "examplesAr": [
         "دقيق قمح مدعم وأرز طويل الحبة في أكياس 25 و 50 كجم",
         "زيوت نباتية وزيت دوار الشمس مكرر في عبوات وصفائح محكمة",
@@ -283,36 +272,36 @@
         "معلبات غذائية غنية بالبروتين (تونة، سردين، بقوليات معلبة)",
         "طرود وسلال غذائية عائلية معيارية معدة للتوزيع الإنساني"
       ],
+      "examplesEn": [
+        "Fortified Wheat Flour & Parboiled Rice (25kg / 50kg)",
+        "Refined Sunflower & Vegetable Cooking Oils (Tins / Jerricans)",
+        "Assorted Dried Legumes (Lentils, Chickpeas, Beans)",
+        "High-Protein Canned Goods (Tuna, Sardines, Canned Beans)",
+        "Standardized Humanitarian Family Food Parcels"
+      ],
+      "overviewAr": "المواد الغذائية التموينية الجافة بالجملة، الأغذية المدعمة، الحصص الغذائية للطوارئ، والتموين المؤسسي المطابق للاشتراطات الصحية.",
+      "overviewEn": "Bulk dry food commodities, fortified food products, emergency ration kits, and stable institutional pantry provisions conforming to international standards.",
+      "useCasesAr": [
+        "برامج المساعدات الإنسانية والمخزون الاستراتيجي للطوارئ",
+        "تموين المطابخ المركزية ومجمعات العاملين في المواقع الميدانية",
+        "مبادرات الأمن الغذائي المجتمعي في المناطق المحتاجة",
+        "تجهيز وتوزيع السلال التموينية خلال الأزمات والكوارث"
+      ],
       "useCasesEn": [
         "Humanitarian food assistance & emergency buffer stocks",
         "Remote workforce camp catering & institutional kitchens",
         "Community resilience food security programs",
         "Disaster relief food parcel mobilization"
       ],
-      "useCasesAr": [
-        "برامج المساعدات الإنسانية والمخزون الاستراتيجي للطوارئ",
-        "تموين المطابخ المركزية ومجمعات العاملين في المواقع الميدانية",
-        "مبادرات الأمن الغذائي المجتمعي في المناطق المحتاجة",
-        "تجهيز وتوزيع السلال التموينية خلال الأزمات والكوارث"
-      ]
+      "displayOrder": 8,
+      "categoryGroup": "supplies"
     },
     {
       "id": "cleaning_disinfection",
-      "titleEn": "Cleaning & Disinfection Supplies",
-      "titleAr": "مستلزمات النظافة والتعقيم",
-      "categoryGroup": "supplies",
-      "displayOrder": 9,
-      "overviewEn": "Hospital-grade sanitization chemicals, municipal water treatment agents, personal hygiene articles, and environmental containment supplies.",
-      "overviewAr": "مواد التعقيم والتطهير ذات المعايير الصحية العالية، مركبات معالجة المياه، مستلزمات النظافة الشخصية والمواد الوقائية البيئية.",
-      "scopeEn": "Sodium dichloroisocyanurate (NaDCC) water purification tablets, hospital disinfectants, liquid hand soaps, heavy-duty waste bags, and standardized hygiene kits.",
       "scopeAr": "أقراص تنقية وتعقيم مياه الشرب NaDCC، المطهرات الطبية المركزة، سوائل غسيل الأيدي المضادة للبكتيريا، أكياس النفايات السميكة، وحقائب النظافة الشخصية.",
-      "examplesEn": [
-        "NaDCC Water Purification Tablets (Effervescent)",
-        "Hospital-Grade Surface Disinfectants & Bleach Solutions",
-        "Antibacterial Hand Wash & Hand Sanitizer Dispensers",
-        "Heavy-Duty Biohazard & Clinical Waste Bags",
-        "Standardized Family & Personal Hygiene Kits"
-      ],
+      "scopeEn": "Sodium dichloroisocyanurate (NaDCC) water purification tablets, hospital disinfectants, liquid hand soaps, heavy-duty waste bags, and standardized hygiene kits.",
+      "titleAr": "مستلزمات النظافة والتعقيم",
+      "titleEn": "Cleaning & Disinfection Supplies",
       "examplesAr": [
         "أقراص تعقيم وتطهير مياه الشرب الفوارة للمجتمعات والمخيمات",
         "محاليل ومطهرات الأسطح الطبية للاستخدام المؤسسي والصحي",
@@ -320,36 +309,36 @@
         "أكياس سميكة مخصصة لجمع ونقل النفايات الطبية والعامة",
         "حقائب نظافة شخصية وعائلية متكاملة جاهزة للتسليم"
       ],
+      "examplesEn": [
+        "NaDCC Water Purification Tablets (Effervescent)",
+        "Hospital-Grade Surface Disinfectants & Bleach Solutions",
+        "Antibacterial Hand Wash & Hand Sanitizer Dispensers",
+        "Heavy-Duty Biohazard & Clinical Waste Bags",
+        "Standardized Family & Personal Hygiene Kits"
+      ],
+      "overviewAr": "مواد التعقيم والتطهير ذات المعايير الصحية العالية، مركبات معالجة المياه، مستلزمات النظافة الشخصية والمواد الوقائية البيئية.",
+      "overviewEn": "Hospital-grade sanitization chemicals, municipal water treatment agents, personal hygiene articles, and environmental containment supplies.",
+      "useCasesAr": [
+        "مشاريع وبرامج المياه والإصحاح البيئي والنظافة (WASH)",
+        "بروتوكولات الوقاية ومكافحة العدوى في المنشآت الصحية",
+        "النظافة والتعقيم الدوري للمباني والمنشآت الإدارية والتجارية",
+        "توزيع مستلزمات النظافة الشخصية للنازحين والفئات المتضررة"
+      ],
       "useCasesEn": [
         "WASH (Water, Sanitation and Hygiene) field missions",
         "Clinic and medical center infection prevention protocols",
         "Institutional facility regular sanitization maintenance",
         "Displaced population hygiene support distributions"
       ],
-      "useCasesAr": [
-        "مشاريع وبرامج المياه والإصحاح البيئي والنظافة (WASH)",
-        "بروتوكولات الوقاية ومكافحة العدوى في المنشآت الصحية",
-        "النظافة والتعقيم الدوري للمباني والمنشآت الإدارية والتجارية",
-        "توزيع مستلزمات النظافة الشخصية للنازحين والفئات المتضررة"
-      ]
+      "displayOrder": 9,
+      "categoryGroup": "supplies"
     },
     {
       "id": "air_freight",
-      "titleEn": "Air Freight Services",
-      "titleAr": "خدمات الشحن الجوي",
-      "categoryGroup": "logistics",
-      "displayOrder": 10,
-      "overviewEn": "Scheduled international air cargo coordination, rapid humanitarian charter arrangements, airport ground handling, and urgent air logistics.",
-      "overviewAr": "تنسيق الشحن الجوي الدولي المجدول، ترتيب رحلات الشحن الجوي العارضة للإغاثة، والمناولة الأرضية للشحنات الحساسة والمستعجلة.",
-      "scopeEn": "Commercial air cargo booking, dedicated relief aircraft charters, temperature-controlled pharma air freight, airport transit customs clearance, and palletizing.",
       "scopeAr": "حجز وتنسيق الشحن الجوي التجاري، استئجار طائرات الشحن المستعجل للإغاثة، الشحن الجوي المبرد للمستحضرات الطبية، وإنهاء الإجراءات الجمركية في المطارات.",
-      "examplesEn": [
-        "Consolidated Scheduled International Air Freight Shipments",
-        "Full / Part Aircraft Charters for Emergency Response Cargo",
-        "Temperature-Sensitive Pharmaceutical Cold-Chain Air Freight",
-        "Hazardous & Dangerous Goods Air Transport Compliance",
-        "Airport Customs Brokerage & On-Forwarding"
-      ],
+      "scopeEn": "Commercial air cargo booking, dedicated relief aircraft charters, temperature-controlled pharma air freight, airport transit customs clearance, and palletizing.",
+      "titleAr": "خدمات الشحن الجوي",
+      "titleEn": "Air Freight Services",
       "examplesAr": [
         "شحنات الشحن الجوي الدولي المجمعة والمجدولة",
         "رحلات شحن جوي عارضة بالكامل أو جزئية للمهام الإغاثية العاجلة",
@@ -357,36 +346,36 @@
         "إجراءات مطابقة شحن المواد المصنفة وفق معايير IATA",
         "التخليص الجمركي للشحنات الجوية وتنسيق النقل اللاحق"
       ],
+      "examplesEn": [
+        "Consolidated Scheduled International Air Freight Shipments",
+        "Full / Part Aircraft Charters for Emergency Response Cargo",
+        "Temperature-Sensitive Pharmaceutical Cold-Chain Air Freight",
+        "Hazardous & Dangerous Goods Air Transport Compliance",
+        "Airport Customs Brokerage & On-Forwarding"
+      ],
+      "overviewAr": "تنسيق الشحن الجوي الدولي المجدول، ترتيب رحلات الشحن الجوي العارضة للإغاثة، والمناولة الأرضية للشحنات الحساسة والمستعجلة.",
+      "overviewEn": "Scheduled international air cargo coordination, rapid humanitarian charter arrangements, airport ground handling, and urgent air logistics.",
+      "useCasesAr": [
+        "نقل المعدات الطبية والمستحضرات الدوائية المستعجلة",
+        "رحلات الإمداد الإغاثي الطارئ لمناطق الأزمات والتدخل السريع",
+        "شحن قطع الغيار والمعدات الحيوية التي تتطلب سرعة الوصول",
+        "نقل الشحنات الحساسة ذات القيمة العالية ومتطلبات الأمان"
+      ],
       "useCasesEn": [
         "Urgent medical equipment & pharmaceutical deployments",
         "Emergency relief supply flights to crisis regions",
         "Time-critical commercial replacement part delivery",
         "High-security valuable cargo transportation"
       ],
-      "useCasesAr": [
-        "نقل المعدات الطبية والمستحضرات الدوائية المستعجلة",
-        "رحلات الإمداد الإغاثي الطارئ لمناطق الأزمات والتدخل السريع",
-        "شحن قطع الغيار والمعدات الحيوية التي تتطلب سرعة الوصول",
-        "نقل الشحنات الحساسة ذات القيمة العالية ومتطلبات الأمان"
-      ]
+      "displayOrder": 10,
+      "categoryGroup": "logistics"
     },
     {
       "id": "sea_freight",
-      "titleEn": "Sea Freight Services",
-      "titleAr": "خدمات الشحن البحري",
-      "categoryGroup": "logistics",
-      "displayOrder": 11,
-      "overviewEn": "Ocean freight coordination, containerized cargo (FCL/LCL), bulk breakbulk handling, port clearance, and multimodal maritime supply corridors.",
-      "overviewAr": "تنسيق وإدارة عمليات الشحن البحري، شحنات الحاويات الكاملة والمجمعة، البضائع السائبة، والتخليص المينائي للبضائع العابرة للحدود.",
-      "scopeEn": "Full Container Load (FCL 20ft / 40ft / Reefer), Less than Container Load (LCL consolidation), heavy breakbulk cargo, port handling, and shipping documentation.",
       "scopeAr": "شحن الحاويات الكاملة 20 و 40 قدماً والحاويات المبردة، تجميع الشحنات الجزئية LCL، شحن البضائع الثقيلة والمشروعات، وإصدار وتوثيق بوالص الشحن.",
-      "examplesEn": [
-        "20ft & 40ft Standard Dry Container Maritime Transit",
-        "Temperature-Controlled Reefer Container Shipments",
-        "LCL Consolidation for Smaller Procurement Orders",
-        "Heavy Industrial Machinery & Oversized Cargo Sea Transit",
-        "Port Stevedoring, Bonded Storage & Customs Documentation"
-      ],
+      "scopeEn": "Full Container Load (FCL 20ft / 40ft / Reefer), Less than Container Load (LCL consolidation), heavy breakbulk cargo, port handling, and shipping documentation.",
+      "titleAr": "خدمات الشحن البحري",
+      "titleEn": "Sea Freight Services",
       "examplesAr": [
         "شحن الحاويات الجافة القياسية 20 و 40 قدماً عبر الخطوط العالمية",
         "شحن الحاويات المبردة المجهزة للحفاظ على درجات الحرارة الثابتة",
@@ -394,36 +383,36 @@
         "شحن الآليات والمعدات الثقيلة والمشاريع الضخمة عبر الموانئ",
         "إجراءات التخزين الجمركي والمناولة وتوثيق أذونات التسليم"
       ],
+      "examplesEn": [
+        "20ft & 40ft Standard Dry Container Maritime Transit",
+        "Temperature-Controlled Reefer Container Shipments",
+        "LCL Consolidation for Smaller Procurement Orders",
+        "Heavy Industrial Machinery & Oversized Cargo Sea Transit",
+        "Port Stevedoring, Bonded Storage & Customs Documentation"
+      ],
+      "overviewAr": "تنسيق وإدارة عمليات الشحن البحري، شحنات الحاويات الكاملة والمجمعة، البضائع السائبة، والتخليص المينائي للبضائع العابرة للحدود.",
+      "overviewEn": "Ocean freight coordination, containerized cargo (FCL/LCL), bulk breakbulk handling, port clearance, and multimodal maritime supply corridors.",
+      "useCasesAr": [
+        "شحنات التموين والمواد التموينية الضخمة طويلة المدى",
+        "نقل المعدات والآلات الصناعية العابرة للقارات",
+        "مشتريات المؤسسات الكبيرة التي تتطلب كفاءة تكلفة الشحن",
+        "إعادة تموين المستودعات الاستراتيجية ومراكز التخزين الإقليمية"
+      ],
       "useCasesEn": [
         "Large-scale bulk commodity replenishment shipments",
         "Industrial plant & machinery intercontinental delivery",
         "Cost-effective high-volume institutional procurement",
         "Strategic prepositioned warehouse restocking"
       ],
-      "useCasesAr": [
-        "شحنات التموين والمواد التموينية الضخمة طويلة المدى",
-        "نقل المعدات والآلات الصناعية العابرة للقارات",
-        "مشتريات المؤسسات الكبيرة التي تتطلب كفاءة تكلفة الشحن",
-        "إعادة تموين المستودعات الاستراتيجية ومراكز التخزين الإقليمية"
-      ]
+      "displayOrder": 11,
+      "categoryGroup": "logistics"
     },
     {
       "id": "land_transportation",
-      "titleEn": "Land Transportation & Freight",
-      "titleAr": "النقل البري وخدمات الشحن",
-      "categoryGroup": "logistics",
-      "displayOrder": 12,
-      "overviewEn": "Overland heavy freight transport, regional cross-border transit corridors, refrigerated road transport, and last-mile delivery coordination.",
-      "overviewAr": "خدمات النقل البري للشحنات الثقيلة، ممرات العبور الإقليمية المشتركة، النقل المبرد بالشاحنات، وتنسيق التوصيل إلى الوجهات النهائية.",
-      "scopeEn": "Full Truck Load (FTL), Less than Truck Load (LTL), specialized low-bed heavy equipment haulage, insulated temperature-controlled transport, and convoy dispatch.",
       "scopeAr": "شحن الشاحنات الكاملة FTL والشحنات الجزئية LTL، مقطورات اللوبد لنقل المعدات الثقيلة، شاحنات التبريد العازلة، وقوافل الإمداد والتوصيل الميداني.",
-      "examplesEn": [
-        "Heavy-Duty Articulated Flatbed & Box Trailers (Up to 40 Tons)",
-        "Low-Bed Transporters for Heavy Machinery & Construction Plants",
-        "Multi-Temperature Refrigerated Box Trucks",
-        "Cross-Border Overland Customs Transit Convoys",
-        "Rugged All-Terrain 4x4 Trucks for Remote Last-Mile Access"
-      ],
+      "scopeEn": "Full Truck Load (FTL), Less than Truck Load (LTL), specialized low-bed heavy equipment haulage, insulated temperature-controlled transport, and convoy dispatch.",
+      "titleAr": "النقل البري وخدمات الشحن",
+      "titleEn": "Land Transportation & Freight",
       "examplesAr": [
         "شاحنات ومقطورات مسطحة ومغلقة للشحنات الثقيلة حتى 40 طناً",
         "مقطورات منخفضة (لوبد) لنقل الآليات الإنشائية والمعدات الكبيرة",
@@ -431,297 +420,303 @@
         "إدارة قوافل الشحن البري عبر المنافذ الحدودية والإجراءات الجمركية",
         "شاحنات دفع رباعي مخصصة للوصول إلى المواقع الوعرة والنائية"
       ],
+      "examplesEn": [
+        "Heavy-Duty Articulated Flatbed & Box Trailers (Up to 40 Tons)",
+        "Low-Bed Transporters for Heavy Machinery & Construction Plants",
+        "Multi-Temperature Refrigerated Box Trucks",
+        "Cross-Border Overland Customs Transit Convoys",
+        "Rugged All-Terrain 4x4 Trucks for Remote Last-Mile Access"
+      ],
+      "overviewAr": "خدمات النقل البري للشحنات الثقيلة، ممرات العبور الإقليمية المشتركة، النقل المبرد بالشاحنات، وتنسيق التوصيل إلى الوجهات النهائية.",
+      "overviewEn": "Overland heavy freight transport, regional cross-border transit corridors, refrigerated road transport, and last-mile delivery coordination.",
+      "useCasesAr": [
+        "ممرات الإمداد الإنساني الإقليمية عبر الحدود البرية",
+        "النقل الداخلي للبضائع من الموانئ والمطارات إلى المستودعات",
+        "التوصيل النهائي للشحنات إلى المواقع الميدانية والمخيمات المعزولة",
+        "نقل الآليات والمعدات التشغيلية بين مواقع المشاريع"
+      ],
       "useCasesEn": [
         "Cross-border regional humanitarian aid corridors",
         "Domestic distribution from sea/air ports to inland warehouses",
         "Last-mile supply delivery to isolated project locations",
         "Industrial machinery relocation and site deployment"
       ],
-      "useCasesAr": [
-        "ممرات الإمداد الإنساني الإقليمية عبر الحدود البرية",
-        "النقل الداخلي للبضائع من الموانئ والمطارات إلى المستودعات",
-        "التوصيل النهائي للشحنات إلى المواقع الميدانية والمخيمات المعزولة",
-        "نقل الآليات والمعدات التشغيلية بين مواقع المشاريع"
-      ]
+      "displayOrder": 12,
+      "categoryGroup": "logistics"
     }
   ],
   "settings": {
     "id": 1,
-    "companyName": "FLOW LINES",
-    "taglineEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
-    "taglineAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
-    "contactEmail": "info@flowlines.pro",
-    "procurementEmail": "crm@flowlines.pro",
-    "executiveEmail": "ceo@flowlines.pro",
     "phone": "+967-773995695",
-    "headquartersCountry": "Yemen",
-    "headquartersCity": "Khormaksar, Aden",
     "address": "Khormaksar, Aden, Yemen",
-    "maxAttachmentSizeMb": 15,
-    "emailDeliveryEnabled": false,
-    "emailProviderConfigured": false,
+    "taglineAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
+    "taglineEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
+    "companyName": "FLOW LINES",
+    "contactEmail": "info@flowlines.pro",
+    "executiveEmail": "ceo@flowlines.pro",
+    "headquartersCity": "Khormaksar, Aden",
+    "procurementEmail": "crm@flowlines.pro",
     "emailProviderType": "none",
+    "headquartersCountry": "Yemen",
+    "maxAttachmentSizeMb": 15,
+    "operationalNoticeAr": "تتم مراجعة الطلبات الرسمية واحتياجات التوريد من قبل قسم العمليات لدينا. يتم تأكيد التوافر والجداول الزمنية بناءً على دراسة الجدوى الفنية.",
     "operationalNoticeEn": "Official inquiries and procurement requests are reviewed by our operations department. Availability and schedules are confirmed upon technical feasibility assessment.",
-    "operationalNoticeAr": "تتم مراجعة الطلبات الرسمية واحتياجات التوريد من قبل قسم العمليات لدينا. يتم تأكيد التوافر والجداول الزمنية بناءً على دراسة الجدوى الفنية."
+    "emailDeliveryEnabled": false,
+    "emailProviderConfigured": false
   },
   "cmsContent": {
     "hero": {
-      "badgeEn": "Enterprise Supply Solutions & Connected Logistics",
       "badgeAr": "حلول الإمداد المؤسسي والخدمات اللوجستية المتصلة",
-      "titleEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
+      "badgeEn": "Enterprise Supply Solutions & Connected Logistics",
       "titleAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
-      "descriptionEn": "FLOW LINES coordinates supply requirements, institutional procurement packages, and specialized freight logistics for international organizations, humanitarian agencies, government departments, and commercial enterprises.",
-      "descriptionAr": "تعمل فلو لاينز على تنسيق متطلبات التوريد وحزم المشتريات المؤسسية والخدمات اللوجستية المتخصصة للمنظمات الدولية والوكالات الإنسانية والجهات الحكومية والشركات التجارية.",
-      "ctaPrimaryEn": "Request a Quotation",
+      "titleEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
       "ctaPrimaryAr": "طلب تسعيرة رسمية",
-      "ctaSecondaryEn": "Explore 12 Service Categories",
-      "ctaSecondaryAr": "استعراض مجالات التوريد الـ 12"
+      "ctaPrimaryEn": "Request a Quotation",
+      "descriptionAr": "تعمل فلو لاينز على تنسيق متطلبات التوريد وحزم المشتريات المؤسسية والخدمات اللوجستية المتخصصة للمنظمات الدولية والوكالات الإنسانية والجهات الحكومية والشركات التجارية.",
+      "descriptionEn": "FLOW LINES coordinates supply requirements, institutional procurement packages, and specialized freight logistics for international organizations, humanitarian agencies, government departments, and commercial enterprises.",
+      "ctaSecondaryAr": "استعراض مجالات التوريد الـ 12",
+      "ctaSecondaryEn": "Explore 12 Service Categories"
     },
     "about": {
-      "headingEn": "Practical Supply & Logistics Operations",
       "headingAr": "عمليات التوريد والخدمات اللوجستية العملية",
-      "overviewEn": "FLOW LINES is an enterprise service provider specializing in comprehensive supply solutions and integrated logistics coordination. Rather than presenting abstract claims, we focus on disciplined operational execution: receiving clear technical specifications, assessing feasibility and sourcing options, structuring accurate quotations, and managing end-to-end delivery.",
-      "overviewAr": "فلو لاينز هي مزود خدمات مؤسسي متخصص في حلول التوريد الشاملة وتنسيق العمليات اللوجستية المتكاملة. بدلاً من طرح وعود مجردة، نركز على الانضباط التشغيلي: استقبال المواصفات الفنية بدقة، دراسة الجدوى وتحديد مسارات التوريد، إعداد التسعيرات الدقيقة، وإدارة عمليات التوصيل حتى الوجهة المطلوبة.",
-      "missionEn": "To deliver reliable, transparent, and structured supply and logistics support that meets the rigorous compliance, timing, and quality standards demanded by institutional procurement officers and enterprise managers.",
+      "headingEn": "Practical Supply & Logistics Operations",
       "missionAr": "تقديم دعم توريدي ولوجستي موثوق، شفاف ومنظم، يلبي معايير الامتثال والجودة والدقة التي تتطلبها إدارات المشتريات المؤسسية ومديرو العمليات.",
-      "principlesEn": [
-        {
-          "title": "Operational Discipline",
-          "desc": "Systematic receipt, specification review, and verified execution for every requisition."
-        },
-        {
-          "title": "Transparent Communication",
-          "desc": "Clear reporting on availability, realistic lead times, and logistical feasibility."
-        },
-        {
-          "title": "Responsible Procurement",
-          "desc": "Strict compliance with safety, specifications, and institutional requirements."
-        },
-        {
-          "title": "Connected Logistics",
-          "desc": "Seamless air, sea, and land coordination tailored to destination geography."
-        }
-      ],
+      "missionEn": "To deliver reliable, transparent, and structured supply and logistics support that meets the rigorous compliance, timing, and quality standards demanded by institutional procurement officers and enterprise managers.",
+      "overviewAr": "فلو لاينز هي مزود خدمات مؤسسي متخصص في حلول التوريد الشاملة وتنسيق العمليات اللوجستية المتكاملة. بدلاً من طرح وعود مجردة، نركز على الانضباط التشغيلي: استقبال المواصفات الفنية بدقة، دراسة الجدوى وتحديد مسارات التوريد، إعداد التسعيرات الدقيقة، وإدارة عمليات التوصيل حتى الوجهة المطلوبة.",
+      "overviewEn": "FLOW LINES is an enterprise service provider specializing in comprehensive supply solutions and integrated logistics coordination. Rather than presenting abstract claims, we focus on disciplined operational execution: receiving clear technical specifications, assessing feasibility and sourcing options, structuring accurate quotations, and managing end-to-end delivery.",
       "principlesAr": [
         {
-          "title": "الانضباط التشغيلي",
-          "desc": "توثيق منهجي ومراجعة دقيقة للمواصفات وتنفيذ محكم لكل طلب توريد."
+          "desc": "توثيق منهجي ومراجعة دقيقة للمواصفات وتنفيذ محكم لكل طلب توريد.",
+          "title": "الانضباط التشغيلي"
         },
         {
-          "title": "الشفافية في التواصل",
-          "desc": "إفادة واضحة حول التوافر والجداول الزمنية الواقعية والجدوى اللوجستية."
+          "desc": "إفادة واضحة حول التوافر والجداول الزمنية الواقعية والجدوى اللوجستية.",
+          "title": "الشفافية في التواصل"
         },
         {
-          "title": "المسؤولية في المشتريات",
-          "desc": "الالتزام التام بمعايير السلامة والمواصفات الفنية ومتطلبات الجهات الطالبة."
+          "desc": "الالتزام التام بمعايير السلامة والمواصفات الفنية ومتطلبات الجهات الطالبة.",
+          "title": "المسؤولية في المشتريات"
         },
         {
-          "title": "اللوجستيات المتصلة",
-          "desc": "تنسيق سلس بين الشحن الجوي والبحري والبري بما يتوافق مع طبيعة الوجهة."
+          "desc": "تنسيق سلس بين الشحن الجوي والبحري والبري بما يتوافق مع طبيعة الوجهة.",
+          "title": "اللوجستيات المتصلة"
+        }
+      ],
+      "principlesEn": [
+        {
+          "desc": "Systematic receipt, specification review, and verified execution for every requisition.",
+          "title": "Operational Discipline"
+        },
+        {
+          "desc": "Clear reporting on availability, realistic lead times, and logistical feasibility.",
+          "title": "Transparent Communication"
+        },
+        {
+          "desc": "Strict compliance with safety, specifications, and institutional requirements.",
+          "title": "Responsible Procurement"
+        },
+        {
+          "desc": "Seamless air, sea, and land coordination tailored to destination geography.",
+          "title": "Connected Logistics"
         }
       ]
     },
     "workflow": {
-      "titleEn": "Structured Seven-Step Execution Workflow",
-      "titleAr": "منهجية العمل المنظمة في سبع خطوات",
-      "subtitleEn": "Every procurement requirement or logistics task follows a disciplined lifecycle to ensure clarity, compliance, and reliable execution.",
-      "subtitleAr": "يخضع كل متطلب توريد أو مهمة لوجستية لدورة عمل دقيقة لضمان الوضوح والامتثال ودقة التنفيذ.",
-      "stepsEn": [
-        {
-          "step": "01",
-          "title": "Requirement Receipt",
-          "desc": "Inquiry received through our central procurement portal with technical parameters, quantities, and destination."
-        },
-        {
-          "step": "02",
-          "title": "Specification Review",
-          "desc": "Our technical and logistics desk reviews line items, compliance needs, and regulatory requirements."
-        },
-        {
-          "step": "03",
-          "title": "Clarification & Validation",
-          "desc": "Direct engagement with the client to resolve technical ambiguities, alternatives, or delivery constraints."
-        },
-        {
-          "step": "04",
-          "title": "Feasibility & Sourcing Assessment",
-          "desc": "Evaluating stock availability, lead times, transport corridors, and compliance validation."
-        },
-        {
-          "step": "05",
-          "title": "Formal Quotation Issuance",
-          "desc": "Transparent commercial quotation with unit pricing, delivery schedules, freight terms, and validity."
-        },
-        {
-          "step": "06",
-          "title": "Coordination & Dispatch",
-          "desc": "Executing packaging, quality inspection, customs documentation, and transport dispatch."
-        },
-        {
-          "step": "07",
-          "title": "Handover & Documentation",
-          "desc": "Delivery verification, signed consignment notes, and complete administrative audit archiving."
-        }
-      ],
       "stepsAr": [
         {
+          "desc": "استقبال الطلب عبر بوابة التوريد المركزية مع البارامترات الفنية والكميات وموقع التسليم.",
           "step": "01",
-          "title": "استلام المتطلبات",
-          "desc": "استقبال الطلب عبر بوابة التوريد المركزية مع البارامترات الفنية والكميات وموقع التسليم."
+          "title": "استلام المتطلبات"
         },
         {
+          "desc": "مراجعة بنود الطلب من قبل فريق العمليات الفنية واللوجستية والتحقق من متطلبات الامتثال.",
           "step": "02",
-          "title": "مراجعة المواصفات",
-          "desc": "مراجعة بنود الطلب من قبل فريق العمليات الفنية واللوجستية والتحقق من متطلبات الامتثال."
+          "title": "مراجعة المواصفات"
         },
         {
+          "desc": "التواصل المباشر مع الجهة الطالبة لتوضيح أي جوانب فنية أو بدائل مطابقة وتحديد شروط التوريد.",
           "step": "03",
-          "title": "الاستيضاح والتدقيق",
-          "desc": "التواصل المباشر مع الجهة الطالبة لتوضيح أي جوانب فنية أو بدائل مطابقة وتحديد شروط التوريد."
+          "title": "الاستيضاح والتدقيق"
         },
         {
+          "desc": "فحص توافر المواد، تحديد الجداول الزمنية الواقعية، ودراسة مسارات الشحن والنقل المناسبة.",
           "step": "04",
-          "title": "تقييم الجدوى والتوريد",
-          "desc": "فحص توافر المواد، تحديد الجداول الزمنية الواقعية، ودراسة مسارات الشحن والنقل المناسبة."
+          "title": "تقييم الجدوى والتوريد"
         },
         {
+          "desc": "تقديم عرض أسعار رسمي وشفاف يوضح أسعار الوحدات، مدة الصلاحية، وشروط الشحن والتسليم.",
           "step": "05",
-          "title": "إصدار التسعيرة الرسمية",
-          "desc": "تقديم عرض أسعار رسمي وشفاف يوضح أسعار الوحدات، مدة الصلاحية، وشروط الشحن والتسليم."
+          "title": "إصدار التسعيرة الرسمية"
         },
         {
+          "desc": "تنفيذ عمليات التجهيز، الفحص النوعي، التوثيق الجمركي، وتحريك الشحنات وفق المسار المتفق عليه.",
           "step": "06",
-          "title": "التنسيق والتحريك",
-          "desc": "تنفيذ عمليات التجهيز، الفحص النوعي، التوثيق الجمركي، وتحريك الشحنات وفق المسار المتفق عليه."
+          "title": "التنسيق والتحريك"
         },
         {
+          "desc": "تأكيد استلام الشحنة وإشعارات الاستلام الموقعة، وأرشفة ملف الطلب وسجلاته إدارياً.",
           "step": "07",
-          "title": "التسليم والأرشفة",
-          "desc": "تأكيد استلام الشحنة وإشعارات الاستلام الموقعة، وأرشفة ملف الطلب وسجلاته إدارياً."
+          "title": "التسليم والأرشفة"
         }
-      ]
+      ],
+      "stepsEn": [
+        {
+          "desc": "Inquiry received through our central procurement portal with technical parameters, quantities, and destination.",
+          "step": "01",
+          "title": "Requirement Receipt"
+        },
+        {
+          "desc": "Our technical and logistics desk reviews line items, compliance needs, and regulatory requirements.",
+          "step": "02",
+          "title": "Specification Review"
+        },
+        {
+          "desc": "Direct engagement with the client to resolve technical ambiguities, alternatives, or delivery constraints.",
+          "step": "03",
+          "title": "Clarification & Validation"
+        },
+        {
+          "desc": "Evaluating stock availability, lead times, transport corridors, and compliance validation.",
+          "step": "04",
+          "title": "Feasibility & Sourcing Assessment"
+        },
+        {
+          "desc": "Transparent commercial quotation with unit pricing, delivery schedules, freight terms, and validity.",
+          "step": "05",
+          "title": "Formal Quotation Issuance"
+        },
+        {
+          "desc": "Executing packaging, quality inspection, customs documentation, and transport dispatch.",
+          "step": "06",
+          "title": "Coordination & Dispatch"
+        },
+        {
+          "desc": "Delivery verification, signed consignment notes, and complete administrative audit archiving.",
+          "step": "07",
+          "title": "Handover & Documentation"
+        }
+      ],
+      "titleAr": "منهجية العمل المنظمة في سبع خطوات",
+      "titleEn": "Structured Seven-Step Execution Workflow",
+      "subtitleAr": "يخضع كل متطلب توريد أو مهمة لوجستية لدورة عمل دقيقة لضمان الوضوح والامتثال ودقة التنفيذ.",
+      "subtitleEn": "Every procurement requirement or logistics task follows a disciplined lifecycle to ensure clarity, compliance, and reliable execution."
     },
     "audiences": [
       {
         "id": "humanitarian",
-        "titleEn": "Humanitarian & Development Organizations",
-        "titleAr": "المنظمات الإنسانية وهيئات التنمية",
+        "descAr": "دعم البعثات الميدانية ومواد الإغاثة الطارئة، السلال الغذائية، ومستلزمات المياه والإصحاح البيئي مع الالتزام التام بإجراءات التوثيق.",
         "descEn": "Support for field missions, emergency relief supplies, non-perishable food parcels, and WASH kits with strict adherence to compliance and documentation.",
-        "descAr": "دعم البعثات الميدانية ومواد الإغاثة الطارئة، السلال الغذائية، ومستلزمات المياه والإصحاح البيئي مع الالتزام التام بإجراءات التوثيق."
+        "titleAr": "المنظمات الإنسانية وهيئات التنمية",
+        "titleEn": "Humanitarian & Development Organizations"
       },
       {
         "id": "procurement",
-        "titleEn": "Institutional Procurement Departments",
-        "titleAr": "إدارات المشتريات وسلاسل الإمداد المؤسسية",
+        "descAr": "تنسيق موثوق لمناقصات التوريد الكبرى، توريد المستهلكات الدورية، وتوفير عروض أسعار تفصيلية متوافقة مع لوائح الشراء.",
         "descEn": "Reliable supplier coordination for large tenders, standardized consumable replenishment, and structured formal quotations.",
-        "descAr": "تنسيق موثوق لمناقصات التوريد الكبرى، توريد المستهلكات الدورية، وتوفير عروض أسعار تفصيلية متوافقة مع لوائح الشراء."
+        "titleAr": "إدارات المشتريات وسلاسل الإمداد المؤسسية",
+        "titleEn": "Institutional Procurement Departments"
       },
       {
         "id": "government",
-        "titleEn": "Government & Public Entities",
-        "titleAr": "الجهات والمؤسسات الحكومية",
+        "descAr": "توريد المواد الكهربائية للمرافق العامة، المطبوعات والقرطاسية الرسمية، ومعدات صيانة البنية التحتية والمنشآت الخدمية.",
         "descEn": "Public utility electrical components, administrative stationery supply, municipal equipment maintenance tooling, and infrastructure materials.",
-        "descAr": "توريد المواد الكهربائية للمرافق العامة، المطبوعات والقرطاسية الرسمية، ومعدات صيانة البنية التحتية والمنشآت الخدمية."
+        "titleAr": "الجهات والمؤسسات الحكومية",
+        "titleEn": "Government & Public Entities"
       },
       {
         "id": "commercial",
-        "titleEn": "Commercial Enterprises & Businesses",
-        "titleAr": "الشركات والمنشآت التجارية",
+        "descAr": "حلول التوريد للشركات، أنظمة التكييف التجاري، حلول الطاقة المتجددة، وخدمات الشحن الدولي متعدد الوسائط برياً وبحرياً وجوياً.",
         "descEn": "B2B supply solutions, commercial HVAC, renewable solar setups, and comprehensive freight forwarding by air, sea, and land.",
-        "descAr": "حلول التوريد للشركات، أنظمة التكييف التجاري، حلول الطاقة المتجددة، وخدمات الشحن الدولي متعدد الوسائط برياً وبحرياً وجوياً."
+        "titleAr": "الشركات والمنشآت التجارية",
+        "titleEn": "Commercial Enterprises & Businesses"
       }
     ]
   },
   "requests": [
     {
       "id": "req-1796797322335",
-      "referenceNumber": "FL-REQ-202612-7329",
-      "customerId": "cust-1796797322335",
-      "fullName": "Test Procurement Officer",
+      "city": "",
       "email": "officer@example-org.org",
       "phone": "+967770001122",
-      "organization": "Aden Medical Relief",
-      "serviceId": "solar_energy",
-      "requirements": "Supply of 10x 5kW Hybrid Solar Kits for regional clinics in Aden.",
-      "country": "",
-      "city": "",
-      "deliveryLocation": "",
-      "quantity": null,
-      "unitOfMeasurement": "",
-      "requiredDeliveryDate": null,
-      "estimatedBudget": null,
-      "additionalInstructions": "",
+      "isRead": false,
       "status": "New",
+      "country": "",
+      "starred": false,
+      "archived": false,
+      "fullName": "Test Procurement Officer",
+      "quantity": null,
+      "createdAt": "2026-12-09T06:22:02.335Z",
+      "serviceId": "solar_energy",
+      "updatedAt": "2026-12-09T06:22:02.335Z",
       "assignedTo": null,
-      "assignedToName": "Unassigned",
-      "internalNotes": "",
+      "customerId": "cust-1796797322335",
       "attachments": [
         {
           "id": "upl-1796797315006-bji5z",
           "fileName": "test-boq.pdf",
           "fileSize": 303,
           "fileType": "application/pdf",
-          "downloadUrl": "/api/uploads/upl-1796797315006-bji5z",
-          "uploadedAt": "2026-12-09T06:21:55.007Z"
+          "uploadedAt": "2026-12-09T06:21:55.007Z",
+          "downloadUrl": "/api/uploads/upl-1796797315006-bji5z"
         }
       ],
-      "createdAt": "2026-12-09T06:22:02.335Z",
-      "updatedAt": "2026-12-09T06:22:02.335Z",
-      "isRead": false,
-      "starred": false,
-      "archived": false
+      "organization": "Aden Medical Relief",
+      "requirements": "Supply of 10x 5kW Hybrid Solar Kits for regional clinics in Aden.",
+      "internalNotes": "",
+      "assignedToName": "Unassigned",
+      "estimatedBudget": null,
+      "referenceNumber": "FL-REQ-202612-7329",
+      "deliveryLocation": "",
+      "unitOfMeasurement": "",
+      "requiredDeliveryDate": null,
+      "additionalInstructions": ""
     },
     {
       "id": "req-1793842696321",
-      "referenceNumber": "FL-REQ-202611-1590",
-      "customerId": "cust-1793842696320",
-      "fullName": "Farhan Al-Khatib",
+      "city": "",
       "email": "farhan.k@gulf-relief.org",
       "phone": "+971 50 765 4321",
-      "organization": "Gulf Humanitarian Relief Org",
-      "serviceId": "solar_energy",
-      "requirements": "Urgent requisition for 40 units of commercial inverter AC units and 100 sets of low-voltage distribution breaker boards for emergency field base.",
+      "isRead": true,
+      "status": "Quotation Preparation",
       "country": "",
-      "city": "",
-      "deliveryLocation": "",
+      "starred": false,
+      "archived": false,
+      "fullName": "Farhan Al-Khatib",
       "quantity": null,
+      "createdAt": "2026-11-05T01:38:16.321Z",
+      "serviceId": "solar_energy",
+      "updatedAt": "2026-11-05T01:38:16.321Z",
+      "assignedTo": null,
+      "customerId": "cust-1793842696320",
+      "attachments": [],
+      "organization": "Gulf Humanitarian Relief Org",
+      "requirements": "Urgent requisition for 40 units of commercial inverter AC units and 100 sets of low-voltage distribution breaker boards for emergency field base.",
+      "internalNotes": "",
+      "assignedToName": "Unassigned",
+      "estimatedBudget": null,
+      "referenceNumber": "FL-REQ-202611-1590",
+      "deliveryLocation": "",
       "unitOfMeasurement": "",
       "requiredDeliveryDate": null,
-      "estimatedBudget": null,
-      "additionalInstructions": "",
-      "status": "Quotation Preparation",
-      "assignedTo": null,
-      "assignedToName": "Unassigned",
-      "internalNotes": "",
-      "attachments": [],
-      "createdAt": "2026-11-05T01:38:16.321Z",
-      "updatedAt": "2026-11-05T01:38:16.321Z",
-      "isRead": true,
-      "starred": false,
-      "archived": false
+      "additionalInstructions": ""
     },
     {
       "id": "req-01",
-      "referenceNumber": "FL-REQ-202611-1042",
-      "customerId": "cust-01",
-      "fullName": "Nadia Karim",
+      "city": "Amman",
       "email": "n.karim@aidbureau.org",
       "phone": "+971 50 234 5678",
-      "organization": "Regional Aid Logistics Bureau",
-      "serviceId": "solar_energy",
-      "requirements": "Request for supply of 120 units of 450W Mono PERC solar panels, 6 hybrid inverters (10kW 48V), and 12 rack-mounted LiFePO4 batteries for remote healthcare clinic power.",
-      "country": "Jordan",
-      "city": "Amman",
-      "deliveryLocation": "Mafraq Warehouse Hub",
-      "quantity": 120,
-      "unitOfMeasurement": "Units",
-      "requiredDeliveryDate": "2026-12-15",
-      "estimatedBudget": 45000,
-      "additionalInstructions": "Goods must include manufacturer test certificates and standard export sea-worthy wooden pallet packaging.",
+      "isRead": true,
       "status": "Quotation Preparation",
+      "country": "Jordan",
+      "starred": false,
+      "archived": false,
+      "fullName": "Nadia Karim",
+      "quantity": 120,
+      "createdAt": "2026-11-02T09:45:00Z",
+      "serviceId": "solar_energy",
+      "updatedAt": "2026-11-03T11:20:00Z",
       "assignedTo": "user-staff-01",
-      "assignedToName": "Procurement Specialist",
-      "internalNotes": "Contacted supplier for LiFePO4 availability. ETA 18 days.",
+      "customerId": "cust-01",
       "attachments": [
         {
           "id": "att-01",
@@ -731,623 +726,568 @@
           "uploadedAt": "2026-11-02T10:00:00Z"
         }
       ],
-      "createdAt": "2026-11-02T09:45:00Z",
-      "updatedAt": "2026-11-03T11:20:00Z",
-      "isRead": true,
-      "starred": false,
-      "archived": false
+      "organization": "Regional Aid Logistics Bureau",
+      "requirements": "Request for supply of 120 units of 450W Mono PERC solar panels, 6 hybrid inverters (10kW 48V), and 12 rack-mounted LiFePO4 batteries for remote healthcare clinic power.",
+      "internalNotes": "Contacted supplier for LiFePO4 availability. ETA 18 days.",
+      "assignedToName": "Procurement Specialist",
+      "estimatedBudget": 45000,
+      "referenceNumber": "FL-REQ-202611-1042",
+      "deliveryLocation": "Mafraq Warehouse Hub",
+      "unitOfMeasurement": "Units",
+      "requiredDeliveryDate": "2026-12-15",
+      "additionalInstructions": "Goods must include manufacturer test certificates and standard export sea-worthy wooden pallet packaging."
     },
     {
       "id": "req-02",
-      "referenceNumber": "FL-REQ-202611-2089",
-      "customerId": "cust-02",
-      "fullName": "Tariq Mansoor",
+      "city": "Dubai",
       "email": "tmansoor@tg-contracting.com",
       "phone": "+971 55 987 6543",
-      "organization": "Trans-Gulf Contracting LLC",
-      "serviceId": "electrical_supplies",
-      "requirements": "Procurement of 1,200 meters of 4x16mm² armored XLPE low-voltage copper power cables and 4 units of 250A Main Distribution Boards.",
+      "isRead": true,
+      "status": "Under Review",
       "country": "United Arab Emirates",
-      "city": "Dubai",
-      "deliveryLocation": "Dubai South Project Site 4",
+      "starred": false,
+      "archived": false,
+      "fullName": "Tariq Mansoor",
       "quantity": 1200,
+      "createdAt": "2026-11-03T15:10:00Z",
+      "serviceId": "electrical_supplies",
+      "updatedAt": "2026-11-03T16:00:00Z",
+      "assignedTo": "user-admin-01",
+      "customerId": "cust-02",
+      "attachments": [],
+      "organization": "Trans-Gulf Contracting LLC",
+      "requirements": "Procurement of 1,200 meters of 4x16mm² armored XLPE low-voltage copper power cables and 4 units of 250A Main Distribution Boards.",
+      "internalNotes": "Verifying cable specifications with local distributor stock.",
+      "assignedToName": "Operations Director",
+      "estimatedBudget": 18000,
+      "referenceNumber": "FL-REQ-202611-2089",
+      "deliveryLocation": "Dubai South Project Site 4",
       "unitOfMeasurement": "Meters",
       "requiredDeliveryDate": "2026-11-25",
-      "estimatedBudget": 18000,
-      "additionalInstructions": "Delivery required in two scheduled batches.",
-      "status": "Under Review",
-      "assignedTo": "user-admin-01",
-      "assignedToName": "Operations Director",
-      "internalNotes": "Verifying cable specifications with local distributor stock.",
-      "attachments": [],
-      "createdAt": "2026-11-03T15:10:00Z",
-      "updatedAt": "2026-11-03T16:00:00Z",
-      "isRead": true,
-      "starred": false,
-      "archived": false
+      "additionalInstructions": "Delivery required in two scheduled batches."
     }
   ],
   "requestActivity": [
     {
       "id": "act-01",
-      "requestId": "req-01",
-      "actorName": "System Gateway",
-      "action": "Request Received",
-      "previousStatus": null,
-      "newStatus": "New",
       "notes": "Initial requisition submission via central procurement portal",
-      "createdAt": "2026-11-02T09:45:00Z"
+      "action": "Request Received",
+      "actorName": "System Gateway",
+      "createdAt": "2026-11-02T09:45:00Z",
+      "newStatus": "New",
+      "requestId": "req-01",
+      "previousStatus": null
     },
     {
       "id": "act-02",
-      "requestId": "req-01",
-      "actorName": "Operations Director",
-      "action": "Status Change",
-      "previousStatus": "New",
-      "newStatus": "Under Review",
       "notes": "Requisition reviewed and acknowledged.",
-      "createdAt": "2026-11-02T11:15:00Z"
+      "action": "Status Change",
+      "actorName": "Operations Director",
+      "createdAt": "2026-11-02T11:15:00Z",
+      "newStatus": "Under Review",
+      "requestId": "req-01",
+      "previousStatus": "New"
     },
     {
       "id": "act-03",
-      "requestId": "req-01",
-      "actorName": "Procurement Specialist",
-      "action": "Status Change",
-      "previousStatus": "Under Review",
-      "newStatus": "Quotation Preparation",
       "notes": "Assigned to procurement desk for supplier line cost estimation.",
-      "createdAt": "2026-11-03T11:20:00Z"
+      "action": "Status Change",
+      "actorName": "Procurement Specialist",
+      "createdAt": "2026-11-03T11:20:00Z",
+      "newStatus": "Quotation Preparation",
+      "requestId": "req-01",
+      "previousStatus": "Under Review"
     },
     {
       "id": "act-1793842696321",
-      "requestId": "req-1793842696321",
-      "actorName": "Client Requisition Portal",
-      "action": "Request Submitted",
-      "previousStatus": null,
-      "newStatus": "New",
       "notes": "Requisition recorded successfully in database with unique reference code.",
-      "createdAt": "2026-11-05T01:38:16.321Z"
+      "action": "Request Submitted",
+      "actorName": "Client Requisition Portal",
+      "createdAt": "2026-11-05T01:38:16.321Z",
+      "newStatus": "New",
+      "requestId": "req-1793842696321",
+      "previousStatus": null
     },
     {
       "id": "act-1793842756272",
-      "requestId": "req-1793842696321",
-      "actorName": "Quotation Engine",
-      "action": "Quotation Generated",
-      "previousStatus": "Quotation Preparation",
-      "newStatus": "Quotation Preparation",
       "notes": "Formal quotation FL-QT-202611-7769 prepared for amount USD 26,000.",
-      "createdAt": "2026-11-05T01:39:16.299Z"
+      "action": "Quotation Generated",
+      "actorName": "Quotation Engine",
+      "createdAt": "2026-11-05T01:39:16.299Z",
+      "newStatus": "Quotation Preparation",
+      "requestId": "req-1793842696321",
+      "previousStatus": "Quotation Preparation"
     },
     {
       "id": "act-1796797322335",
-      "requestId": "req-1796797322335",
-      "actorName": "Client Requisition Portal",
-      "action": "Request Submitted",
-      "previousStatus": null,
-      "newStatus": "New",
       "notes": "Requisition recorded successfully in database with unique reference code.",
-      "createdAt": "2026-12-09T06:22:02.335Z"
+      "action": "Request Submitted",
+      "actorName": "Client Requisition Portal",
+      "createdAt": "2026-12-09T06:22:02.335Z",
+      "newStatus": "New",
+      "requestId": "req-1796797322335",
+      "previousStatus": null
     }
   ],
   "customers": [
     {
       "id": "cust-01",
-      "companyName": "Regional Aid Logistics Bureau",
-      "organizationType": "humanitarian",
-      "contactName": "Nadia Karim",
+      "city": "Amman",
       "email": "n.karim@aidbureau.org",
       "phone": "+971 50 234 5678",
-      "country": "Jordan",
-      "city": "Amman",
       "address": "Al-Madina Al-Munawwara St, Bldg 42",
-      "createdAt": "2026-10-28T09:15:00Z"
+      "country": "Jordan",
+      "createdAt": "2026-10-28T09:15:00Z",
+      "companyName": "Regional Aid Logistics Bureau",
+      "contactName": "Nadia Karim",
+      "organizationType": "humanitarian"
     },
     {
       "id": "cust-02",
-      "companyName": "Trans-Gulf Contracting LLC",
-      "organizationType": "commercial",
-      "contactName": "Tariq Mansoor",
+      "city": "Dubai",
       "email": "tmansoor@tg-contracting.com",
       "phone": "+971 55 987 6543",
-      "country": "United Arab Emirates",
-      "city": "Dubai",
       "address": "Al Quoz Industrial 3",
-      "createdAt": "2026-11-01T14:30:00Z"
+      "country": "United Arab Emirates",
+      "createdAt": "2026-11-01T14:30:00Z",
+      "companyName": "Trans-Gulf Contracting LLC",
+      "contactName": "Tariq Mansoor",
+      "organizationType": "commercial"
     },
     {
       "id": "cust-1793842696320",
-      "companyName": "Gulf Humanitarian Relief Org",
-      "organizationType": "commercial",
-      "contactName": "Farhan Al-Khatib",
+      "city": "",
       "email": "farhan.k@gulf-relief.org",
       "phone": "+971 50 765 4321",
-      "country": "",
-      "city": "",
       "address": "",
-      "createdAt": "2026-11-05T01:38:16.320Z"
+      "country": "",
+      "createdAt": "2026-11-05T01:38:16.320Z",
+      "companyName": "Gulf Humanitarian Relief Org",
+      "contactName": "Farhan Al-Khatib",
+      "organizationType": "commercial"
     }
   ],
   "suppliers": [
     {
       "id": "sup-01",
-      "referenceNumber": "FL-SUP-202611-3012",
-      "companyName": "Atlas Solar Technologies FZE",
-      "contactName": "Hamid Al-Sayed",
+      "city": "Sharjah",
       "email": "sales@atlas-solar.ae",
       "phone": "+971 4 888 1234",
+      "isRead": true,
+      "status": "Under Assessment",
       "country": "United Arab Emirates",
-      "city": "Sharjah",
+      "starred": false,
       "website": "https://atlas-solar.example.com",
+      "archived": false,
+      "createdAt": "2026-10-25T10:45:00Z",
+      "documents": [
+        {
+          "id": "supdoc-01",
+          "fileName": "Trade_License_Atlas.pdf",
+          "fileSize": 320000,
+          "uploadedAt": "2026-10-25T11:00:00Z",
+          "documentTitle": "Commercial Registration & Trade License"
+        }
+      ],
+      "updatedAt": "2026-10-26T09:30:00Z",
+      "companyName": "Atlas Solar Technologies FZE",
+      "contactName": "Hamid Al-Sayed",
+      "reviewNotes": "Valid trade license and authorized distributor letter verified.",
+      "referenceNumber": "FL-SUP-202611-3012",
       "businessCategories": [
         "solar_energy",
         "electrical_supplies"
       ],
-      "capabilitiesSummary": "Authorized tier-1 PV module stockist and distributor of hybrid inverters with regional warehouse in Sharjah Free Zone.",
-      "status": "Under Assessment",
-      "reviewNotes": "Valid trade license and authorized distributor letter verified.",
-      "documents": [
-        {
-          "id": "supdoc-01",
-          "documentTitle": "Commercial Registration & Trade License",
-          "fileName": "Trade_License_Atlas.pdf",
-          "fileSize": 320000,
-          "uploadedAt": "2026-10-25T11:00:00Z"
-        }
-      ],
-      "createdAt": "2026-10-25T10:45:00Z",
-      "updatedAt": "2026-10-26T09:30:00Z",
-      "isRead": true,
-      "starred": false,
-      "archived": false
+      "capabilitiesSummary": "Authorized tier-1 PV module stockist and distributor of hybrid inverters with regional warehouse in Sharjah Free Zone."
     },
     {
       "id": "sup-02",
-      "referenceNumber": "FL-SUP-202611-4091",
-      "companyName": "Gulf Cold Chain Logistics Ltd",
-      "contactName": "Sarah Jenkins",
+      "city": "Dubai",
       "email": "logistics@gulfcold.example.com",
       "phone": "+971 4 333 7890",
+      "isRead": false,
+      "status": "Pending Review",
       "country": "United Arab Emirates",
-      "city": "Dubai",
+      "starred": false,
       "website": "https://gulfcold.example.com",
+      "archived": false,
+      "createdAt": "2026-11-04T08:15:00Z",
+      "documents": [],
+      "updatedAt": "2026-11-04T08:15:00Z",
+      "companyName": "Gulf Cold Chain Logistics Ltd",
+      "contactName": "Sarah Jenkins",
+      "reviewNotes": "",
+      "referenceNumber": "FL-SUP-202611-4091",
       "businessCategories": [
         "air_conditioning_refrigeration",
         "land_transportation"
       ],
-      "capabilitiesSummary": "Fleet of 25 multi-temperature GPS-monitored refrigerated trailers operating between UAE, Saudi Arabia, and Oman.",
-      "status": "Pending Review",
-      "reviewNotes": "",
-      "documents": [],
-      "createdAt": "2026-11-04T08:15:00Z",
-      "updatedAt": "2026-11-04T08:15:00Z",
-      "isRead": false,
-      "starred": false,
-      "archived": false
+      "capabilitiesSummary": "Fleet of 25 multi-temperature GPS-monitored refrigerated trailers operating between UAE, Saudi Arabia, and Oman."
     }
   ],
   "quotations": [
     {
       "id": "qt-1793842756272",
-      "quoteNumber": "FL-QT-202611-7769",
-      "requestId": "req-1793842696321",
-      "customerId": null,
-      "recipientName": "Farhan Al-Khatib",
-      "recipientEmail": "farhan.k@gulf-relief.org",
-      "recipientCompany": "Gulf Humanitarian Relief Org",
-      "currency": "USD",
-      "taxRatePercent": 0,
-      "shippingCost": 0,
-      "subtotal": 26000,
-      "discountAmount": 0,
-      "taxAmount": 0,
-      "grandTotal": 26000,
-      "validUntil": "2026-12-05",
-      "termsAndConditions": "Standard 30-day quotation validity subject to stock availability and written confirmation.",
-      "paymentTerms": "Bank transfer as specified in purchase contract.",
-      "status": "Draft",
       "items": [
         {
           "id": "qti-1793842756272-0",
-          "description": "Commercial Inverter AC Unit 24000 BTU",
-          "quantity": 40,
           "unit": "Units",
+          "quantity": 40,
+          "lineTotal": 26000,
           "unitPrice": 650,
-          "discountPercent": 0,
-          "lineTotal": 26000
+          "description": "Commercial Inverter AC Unit 24000 BTU",
+          "discountPercent": 0
         }
       ],
+      "status": "Draft",
+      "currency": "USD",
+      "subtotal": 26000,
       "createdAt": "2026-11-05T01:39:16.272Z",
-      "updatedAt": "2026-11-05T01:39:16.272Z"
+      "requestId": "req-1793842696321",
+      "taxAmount": 0,
+      "updatedAt": "2026-11-05T01:39:16.272Z",
+      "customerId": null,
+      "grandTotal": 26000,
+      "validUntil": "2026-12-05",
+      "quoteNumber": "FL-QT-202611-7769",
+      "paymentTerms": "Bank transfer as specified in purchase contract.",
+      "shippingCost": 0,
+      "recipientName": "Farhan Al-Khatib",
+      "discountAmount": 0,
+      "recipientEmail": "farhan.k@gulf-relief.org",
+      "taxRatePercent": 0,
+      "recipientCompany": "Gulf Humanitarian Relief Org",
+      "termsAndConditions": "Standard 30-day quotation validity subject to stock availability and written confirmation."
     },
     {
       "id": "qt-01",
-      "quoteNumber": "FL-QT-202611-7014",
-      "requestId": "req-01",
-      "customerId": "cust-01",
-      "recipientName": "Nadia Karim",
-      "recipientEmail": "n.karim@aidbureau.org",
-      "recipientCompany": "Regional Aid Logistics Bureau",
-      "currency": "USD",
-      "taxRatePercent": 0,
-      "shippingCost": 2800,
-      "subtotal": 41200,
-      "discountAmount": 1200,
-      "taxAmount": 0,
-      "grandTotal": 42800,
-      "validUntil": "2026-12-05",
-      "termsAndConditions": "1. Prices are valid for 30 calendar days from issue date.\n2. Delivery lead time: 14-18 business days after formal LPO confirmation.\n3. Packing: Standard export wooden crates with moisture-barrier wrapping.\n4. Warranty: 10 years manufacturer warranty on solar PV modules, 3 years on inverters.",
-      "paymentTerms": "50% upon purchase order confirmation, 50% upon presentation of verified shipping documents and inspection certificates.",
-      "status": "Draft",
       "items": [
         {
           "id": "qti-01",
-          "description": "Tier-1 Mono PERC 450W Photovoltaic Solar Panels",
-          "quantity": 120,
           "unit": "Modules",
+          "quantity": 120,
+          "lineTotal": 18240,
           "unitPrice": 160,
-          "discountPercent": 5,
-          "lineTotal": 18240
+          "description": "Tier-1 Mono PERC 450W Photovoltaic Solar Panels",
+          "discountPercent": 5
         },
         {
           "id": "qti-02",
-          "description": "Hybrid Three-Phase 10kW Solar Inverter with Monitoring System",
-          "quantity": 6,
           "unit": "Units",
+          "quantity": 6,
+          "lineTotal": 11700,
           "unitPrice": 1950,
-          "discountPercent": 0,
-          "lineTotal": 11700
+          "description": "Hybrid Three-Phase 10kW Solar Inverter with Monitoring System",
+          "discountPercent": 0
         },
         {
           "id": "qti-03",
-          "description": "LiFePO4 5.12kWh Rack-Mounted Energy Storage Battery Modules",
-          "quantity": 12,
           "unit": "Units",
+          "quantity": 12,
+          "lineTotal": 11040,
           "unitPrice": 920,
-          "discountPercent": 0,
-          "lineTotal": 11040
+          "description": "LiFePO4 5.12kWh Rack-Mounted Energy Storage Battery Modules",
+          "discountPercent": 0
         }
       ],
+      "status": "Draft",
+      "currency": "USD",
+      "subtotal": 41200,
       "createdAt": "2026-11-03T14:00:00Z",
-      "updatedAt": "2026-11-03T16:30:00Z"
+      "requestId": "req-01",
+      "taxAmount": 0,
+      "updatedAt": "2026-11-03T16:30:00Z",
+      "customerId": "cust-01",
+      "grandTotal": 42800,
+      "validUntil": "2026-12-05",
+      "quoteNumber": "FL-QT-202611-7014",
+      "paymentTerms": "50% upon purchase order confirmation, 50% upon presentation of verified shipping documents and inspection certificates.",
+      "shippingCost": 2800,
+      "recipientName": "Nadia Karim",
+      "discountAmount": 1200,
+      "recipientEmail": "n.karim@aidbureau.org",
+      "taxRatePercent": 0,
+      "recipientCompany": "Regional Aid Logistics Bureau",
+      "termsAndConditions": "1. Prices are valid for 30 calendar days from issue date.\n2. Delivery lead time: 14-18 business days after formal LPO confirmation.\n3. Packing: Standard export wooden crates with moisture-barrier wrapping.\n4. Warranty: 10 years manufacturer warranty on solar PV modules, 3 years on inverters."
     }
   ],
   "invoices": [
     {
       "id": "inv-01",
-      "invoiceNumber": "FL-INV-202611-9021",
-      "quotationId": "qt-01",
-      "customerId": "cust-01",
-      "recipientName": "Nadia Karim",
-      "recipientEmail": "n.karim@aidbureau.org",
-      "recipientCompany": "Regional Aid Logistics Bureau",
-      "currency": "USD",
-      "subtotal": 40000,
-      "taxAmount": 0,
-      "shippingCost": 2800,
-      "grandTotal": 42800,
-      "amountPaid": 0,
-      "issueDate": "2026-11-03",
-      "dueDate": "2026-12-03",
-      "status": "Draft",
-      "paymentReference": "",
-      "notes": "Invoice will be formally issued upon customer acceptance of quotation FL-QT-202611-7014.",
       "items": [
         {
           "id": "invi-01",
-          "description": "Solar Energy Clinic Package (120 PV Panels, 6 Inverters, 12 Battery Modules)",
-          "quantity": 1,
           "unit": "Package",
+          "quantity": 1,
+          "lineTotal": 40000,
           "unitPrice": 40000,
-          "lineTotal": 40000
+          "description": "Solar Energy Clinic Package (120 PV Panels, 6 Inverters, 12 Battery Modules)"
         }
       ],
+      "notes": "Invoice will be formally issued upon customer acceptance of quotation FL-QT-202611-7014.",
+      "status": "Draft",
+      "dueDate": "2026-12-03",
+      "currency": "USD",
+      "subtotal": 40000,
       "createdAt": "2026-11-03T17:00:00Z",
-      "updatedAt": "2026-11-03T17:00:00Z"
+      "issueDate": "2026-11-03",
+      "taxAmount": 0,
+      "updatedAt": "2026-11-03T17:00:00Z",
+      "amountPaid": 0,
+      "customerId": "cust-01",
+      "grandTotal": 42800,
+      "quotationId": "qt-01",
+      "shippingCost": 2800,
+      "invoiceNumber": "FL-INV-202611-9021",
+      "recipientName": "Nadia Karim",
+      "recipientEmail": "n.karim@aidbureau.org",
+      "paymentReference": "",
+      "recipientCompany": "Regional Aid Logistics Bureau"
     }
   ],
   "uploads": [
     {
       "id": "upl-1796797315006-bji5z",
-      "storedFileName": "upl-1796797315006-bji5z_test-boq.pdf",
       "fileName": "test-boq.pdf",
       "fileSize": 303,
       "fileType": "application/pdf",
-      "uploadedAt": "2026-12-09T06:21:55.007Z"
+      "uploadedAt": "2026-12-09T06:21:55.007Z",
+      "storedFileName": "upl-1796797315006-bji5z_test-boq.pdf"
     },
     {
       "id": "upl-1796797220135-ug1g4",
-      "storedFileName": "upl-1796797220135-ug1g4_Test_BOQ.pdf",
       "fileName": "Test_BOQ.pdf",
       "fileSize": 29,
       "fileType": "application/pdf",
-      "uploadedAt": "2026-12-09T06:20:20.135Z"
+      "uploadedAt": "2026-12-09T06:20:20.135Z",
+      "storedFileName": "upl-1796797220135-ug1g4_Test_BOQ.pdf"
     }
   ],
   "users": [
     {
       "id": "owner-bootstrap",
+      "role": "admin",
       "email": "flowlines.pro@gmail.com",
       "fullName": "سليم العبسي — المدير التنفيذي (CEO)",
-      "role": "admin",
       "isActive": true
     },
     {
       "id": "user-admin-01",
+      "role": "admin",
       "email": "admin@flowlines.pro",
       "fullName": "Operations Director",
-      "role": "admin",
       "isActive": false
     },
     {
       "id": "user-staff-01",
+      "role": "staff",
       "email": "staff@flowlines.pro",
       "fullName": "Procurement Specialist",
-      "role": "staff",
       "isActive": false
     }
   ],
   "homeModules": {
-    "modulesOrder": [
-      {
-        "id": "header_hero",
-        "enabled": true,
-        "order": 1
-      },
-      {
-        "id": "cinematic_slider",
-        "enabled": true,
-        "order": 2
-      },
-      {
-        "id": "ticker_marquee",
-        "enabled": true,
-        "order": 3
-      },
-      {
-        "id": "about_directorial",
-        "enabled": true,
-        "order": 4
-      },
-      {
-        "id": "services_carousel",
-        "enabled": true,
-        "order": 5
-      },
-      {
-        "id": "featured_promotions",
-        "enabled": true,
-        "order": 6
-      },
-      {
-        "id": "testimonials_carousel",
-        "enabled": false,
-        "order": 7
-      },
-      {
-        "id": "brand_partners",
-        "enabled": false,
-        "order": 8
-      },
-      {
-        "id": "blog_feed",
-        "enabled": true,
-        "order": 9
-      },
-      {
-        "id": "faq_accordion",
-        "enabled": true,
-        "order": 10
-      },
-      {
-        "id": "contact_omnichannel",
-        "enabled": true,
-        "order": 11
-      },
-      {
-        "id": "footer_module",
-        "enabled": true,
-        "order": 12
-      }
-    ],
+    "blog_feed": {
+      "posts": [
+        {
+          "id": "blog-01",
+          "author": "Technical Procurement Desk",
+          "titleAr": "دليل المواصفات الفنية لبطاريات الليثيوم LiFePO4 للمنشآت والمرافق الصحية",
+          "titleEn": "How to Specify Commercial LiFePO4 Energy Storage for Off-Grid Clinics",
+          "category": "energy",
+          "featured": true,
+          "imageUrl": "/src/assets/images/solar_clean_energy_1793843608190.jpg",
+          "contentAr": "تعد استمرارية الطاقة في المنشآت الميدانية والمستشفيات النائية ركيزة لا غنى عنها...",
+          "contentEn": "Reliable power in remote humanitarian compounds is a non-negotiable operational prerequisite...",
+          "summaryAr": "دراسة تشغيلية حول معايير الأمان الحراري، عمق التفريغ (DOD)، عدد الدورات الافتراضية، وبروتوكولات إدارة البطاريات الذكية BMS في الأنظمة المستقلة.",
+          "summaryEn": "An operational breakdown of thermal runaway prevention, DOD ratings, cycle longevity, and BMS communication protocols for remote solar setups.",
+          "publishDate": "2026-11-01",
+          "readTimeMinutes": 6
+        },
+        {
+          "id": "blog-02",
+          "author": "Quality Assurance Office",
+          "titleAr": "تقنيات التتبع الرقمي لسلاسل التبريد وضمان سلامة الأدوية الحساسة",
+          "titleEn": "Cold-Chain Telemetry: Mitigating Temperature Excursions in Pharma Transit",
+          "category": "cold_chain",
+          "featured": true,
+          "imageUrl": "/src/assets/images/cold_chain_pharma_1793843609191.jpg",
+          "contentAr": "يتطلب شحن المواد الدوائية واللقاحات الحيوية الالتزام بنطاقات حرارية صارمة لا تحتمل التهاون...",
+          "contentEn": "Pharmaceutical cargo demands continuous adherence to strict temperature ranges...",
+          "summaryAr": "أفضل الممارسات لتوثيق درجات الحرارة آلياً أثناء النقل والشحن، واستيفاء اشتراطات منظمة الصحة العالمية لسلامة المستحضرات الحيوية.",
+          "summaryEn": "Best practices for continuous GPS/temperature logging, data download compliance, and multi-stage reefer contingency plans.",
+          "publishDate": "2026-10-27",
+          "readTimeMinutes": 5
+        },
+        {
+          "id": "blog-03",
+          "author": "Freight Logistics Department",
+          "titleAr": "دليل قواعد التجارة الدولية (Incoterms 2020) في الشحن متعدد الوسائط ونقل المخاطر",
+          "titleEn": "Multimodal Incoterms 2020: Risk Transfer Protocols from Factory to Delivery Site",
+          "category": "logistics",
+          "featured": true,
+          "imageUrl": "/src/assets/images/hero_global_logistics_1793843606919.jpg",
+          "contentAr": "تتطلب عقود التوريد المؤسسي وضوحاً تاماً في تحديد نقاط انتقال المسؤولية والتأمين لتجنب أي نزاعات تشغيلية...",
+          "contentEn": "Institutional procurement contracts require absolute clarity regarding insurance and carrier liability...",
+          "summaryAr": "مقارنة شاملة بين شروط التسليم FCA و CPT و CIP و DAP لتحديد المسؤوليات ونقاط نقل التأمين في عقود التوريد الدولية.",
+          "summaryEn": "Comparing FCA, CPT, CIP, and DAP terms in multi-carrier international procurement pipelines.",
+          "publishDate": "2026-10-20",
+          "readTimeMinutes": 8
+        }
+      ],
+      "headingAr": "دراسات التوريد وتحليلات سلاسل الإمداد اللوجستية",
+      "headingEn": "Procurement Insights & Logistics Intelligence",
+      "layoutStyle": "carousel",
+      "displayLimit": 5,
+      "subheadingAr": "تقارير فنية، إرشادات الشراء المؤسسي، ومعايير الامتثال في الشحن وسلاسل الإمداد.",
+      "subheadingEn": "Industry reports, technical guides, and compliance standards from our operations desk.",
+      "showCategoryFilters": true
+    },
     "header_hero": {
       "logoUrl": "/assets/aistudio/20261210_100622______6a343978.png",
-      "facilityNameEn": "FLOW LINES",
-      "facilityNameAr": "فلو لاينز",
-      "sloganEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
       "sloganAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
-      "mainTitleEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
-      "mainTitleAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
-      "subtitleEn": "FLOW LINES is a commercial company specializing in supply solutions and logistics services—supporting organizations, institutions, and businesses with structured access to materials, technical equipment, and freight coordination.",
-      "subtitleAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية، تدعم المنظمات والمؤسسات والشركات بالوصول المنظم إلى المواد الأساسية والمعدات وخدمات الشحن.",
+      "sloganEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
       "bgImageUrl": "/src/assets/images/hero_global_logistics_1793843606919.jpg",
+      "subtitleAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية، تدعم المنظمات والمؤسسات والشركات بالوصول المنظم إلى المواد الأساسية والمعدات وخدمات الشحن.",
+      "subtitleEn": "FLOW LINES is a commercial company specializing in supply solutions and logistics services—supporting organizations, institutions, and businesses with structured access to materials, technical equipment, and freight coordination.",
+      "mainTitleAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
+      "mainTitleEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
+      "facilityNameAr": "فلو لاينز",
+      "facilityNameEn": "FLOW LINES",
       "recommendedDimensions": "1920x1080 px (Desktop) / 1080x1920 px (Mobile)",
       "enableCollapsingOnScroll": true
     },
-    "cinematic_slider": {
-      "aspectRatio": "responsive",
-      "autoplayDurationMs": 6500,
-      "slides": [
-        {
-          "id": "slide-01",
-          "titleEn": "Multimodal Freight Transit Across Strategic Corridors",
-          "titleAr": "ممرات الشحن متعدد الوسائط عبر المسارات الاستراتيجية",
-          "subtitleEn": "Air, sea, and overland cargo operations connecting international hubs directly to Aden and regional project sites.",
-          "subtitleAr": "تكامل احترافي للشحن الجوي والبحري والنقل البري المعتمد لربط الموانئ الدولية مباشرة بمواقع المشاريع في عدن والمنطقة.",
-          "bgImageUrl": "/src/assets/images/multimodal_freight_1793843609104.jpg",
-          "ctaTextEn": "Explore Freight Services",
-          "ctaTextAr": "استعراض خدمات الشحن",
-          "ctaLink": "services:logistics"
-        },
-        {
-          "id": "slide-02",
-          "titleEn": "Turnkey Solar Energy & Field Power Systems",
-          "titleAr": "حلول الطاقة الشمسية المتكاملة للمواقع والمؤسسات",
-          "subtitleEn": "Tier-1 photovoltaic panels, hybrid inverters, and energy storage installations built for clinics, institutions, and remote camps.",
-          "subtitleAr": "ألواح شمسية من الفئة الأولى، محولات هجينة ثلاثية الطور، وأنظمة تخزين طاقة مصممة للمستشفيات والمجمعات الميدانية.",
-          "bgImageUrl": "/src/assets/images/solar_clean_energy_1793843608190.jpg",
-          "ctaTextEn": "View Solar Solutions",
-          "ctaTextAr": "عرض حلول الطاقة الشمسية",
-          "ctaLink": "services:solar_energy"
-        },
-        {
-          "id": "slide-03",
-          "titleEn": "Commercial Refrigeration, HVAC & Technical Engineering",
-          "titleAr": "التكييف التجاري وسلاسل التبريد والصيانة المعتمدة",
-          "subtitleEn": "Modular cold rooms, vaccine refrigeration, commercial HVAC units, and certified preventive maintenance packages.",
-          "subtitleAr": "غرف تبريد معيارية لحفظ الأدوية والأغذية، أنظمة تكييف مركزية، وحزم الصيانة والتركيب الكهروميكانيكية.",
-          "bgImageUrl": "/src/assets/images/hvac_tech_engineer_1795908993507.jpg",
-          "ctaTextEn": "Cold Chain & HVAC",
-          "ctaTextAr": "استكشاف التبريد والصيانة",
-          "ctaLink": "services:air_conditioning_refrigeration"
-        },
-        {
-          "id": "slide-04",
-          "titleEn": "Institutional Goods, Hygiene & Humanitarian Supplies",
-          "titleAr": "المواد التموينية والقرطاسية ومستلزمات النظافة المؤسسية",
-          "subtitleEn": "Structured bulk procurement for fortified food commodities, WASH disinfection products, and OEM institutional stationery.",
-          "subtitleAr": "توريد منظم وعالي الاعتمادية للسلع الغذائية الجافة، مواد التعقيم الصحي (WASH)، ومستلزمات الطباعة المكتبية.",
-          "bgImageUrl": "/src/assets/images/institutional_supplies_flatlay_1795908992364.jpg",
-          "ctaTextEn": "Submit Bill of Quantities",
-          "ctaTextAr": "إرسال جدول الكميات",
-          "ctaLink": "quote"
-        }
-      ]
-    },
-    "ticker_marquee": {
-      "speedSeconds": 35,
-      "direction": "rtl",
+    "modulesOrder": [
+      {
+        "id": "header_hero",
+        "order": 1,
+        "enabled": true
+      },
+      {
+        "id": "cinematic_slider",
+        "order": 2,
+        "enabled": true
+      },
+      {
+        "id": "ticker_marquee",
+        "order": 3,
+        "enabled": true
+      },
+      {
+        "id": "about_directorial",
+        "order": 4,
+        "enabled": true
+      },
+      {
+        "id": "services_carousel",
+        "order": 5,
+        "enabled": true
+      },
+      {
+        "id": "featured_promotions",
+        "order": 6,
+        "enabled": true
+      },
+      {
+        "id": "testimonials_carousel",
+        "order": 7,
+        "enabled": false
+      },
+      {
+        "id": "brand_partners",
+        "order": 8,
+        "enabled": false
+      },
+      {
+        "id": "blog_feed",
+        "order": 9,
+        "enabled": true
+      },
+      {
+        "id": "faq_accordion",
+        "order": 10,
+        "enabled": true
+      },
+      {
+        "id": "contact_omnichannel",
+        "order": 11,
+        "enabled": true
+      },
+      {
+        "id": "footer_module",
+        "order": 12,
+        "enabled": true
+      }
+    ],
+    "faq_accordion": {
       "items": [
         {
-          "id": "tick-01",
-          "textEn": "Direct Procurement Intake active for Tier-1 Solar PV modules & Inverter packages",
-          "textAr": "بدء استقبال طلبات التوريد لمشاريع الطاقة الشمسية والألواح عالية الكفاءة للربع الحالي",
-          "category": "news"
+          "id": "faq-01",
+          "answerAr": "يتولى قسم الهندسة والمشتريات لدينا فحص بنود جدول الكميات بدقة، ومطابقة شهادات المصنعين مع المعايير المطلوبة (مثل IEC و ISO و CE)، والتحقق من توافر المخزون، ثم إصدار عرض أسعار رسمي معتمد يوضح أسعار الوحدات وفترة الصلاحية.",
+          "answerEn": "Our procurement engineering desk immediately reviews your line items, checks manufacturer compliance sheets against requested standards (e.g. IEC, ISO, CE), verifies lead times with tier-1 suppliers, and issues an itemized formal quotation with guaranteed pricing validity.",
+          "category": "procurement",
+          "questionAr": "كيف تتعامل فلو لاينز مع جداول الكميات (BOQ) التي تحتوي على مواصفات هندسية دقيقة؟",
+          "questionEn": "How does FLOW LINES handle bills of quantities (BOQ) with specialized engineering specifications?"
         },
         {
-          "id": "tick-02",
-          "textEn": "Air Cargo charters available for urgent humanitarian & medical relief supplies",
-          "textAr": "رحلات شحن جوي مباشرة ومجدولة للمساعدات الإنسانية واللوازم الطبية العاجلة",
-          "category": "special_offer"
+          "id": "faq-02",
+          "answerAr": "نوفر حلول شحن متعددة الوسائط متكاملة تبدأ بالشحن الجوي أو البحري (حاويات كاملة أو مجمعة) إلى موانئ الترانزيت الإقليمية، تليها شاحنات النقل البري المؤمنة حتى موقع التسليم النهائي مع التخليص الجمركي الكامل.",
+          "answerEn": "We provide end-to-end multimodal logistics including scheduled air freight, ocean container shipping (FCL/LCL) to regional port hubs, and bonded overland linehaul transit directly to project delivery compounds with full customs documentation support.",
+          "category": "logistics",
+          "questionAr": "ما هي وسائط الشحن التي تقدمها فلو لاينز للوجهات البرية والدول الحبيسة؟",
+          "questionEn": "What freight modes do you coordinate for cross-border and landlocked delivery sites?"
         },
         {
-          "id": "tick-03",
-          "textEn": "Audited Sourcing Protocol: Every quotation features verified stock & certified lead times",
-          "textAr": "بروتوكول تدقيق معتمد: تصدر جميع عروض الأسعار بأسعار وحدات موثقة وتواريخ تسليم واقعية",
-          "category": "announcement"
+          "id": "faq-03",
+          "answerAr": "نعم بكل تأكيد. تخضع جميع المعدات والشحنات للفحص قبل الشحن (PSI) وإصدار شهادات المطابقة، ولا يتم إغلاق ملف الطلب إلا بموجب محاضر استلام موقعة (POD) تؤكد مطابقة المواصفات المستلمة.",
+          "answerEn": "Yes. Pre-shipment inspections (PSI) and conformity certificates are compiled for all technical equipment and commodities. Formal handover protocols require signed proof-of-delivery (POD) and receiving notes.",
+          "category": "quality",
+          "questionAr": "هل تخضع البضائع والمعدات للفحص الفني والنوعي قبل شحنها وتسليمها؟",
+          "questionEn": "Are goods inspected prior to international shipping and handover?"
         },
         {
-          "id": "tick-04",
-          "textEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
-          "textAr": "إمداد موثوق · لوجستيات متصلة · حلول عملية",
-          "category": "marketing"
+          "id": "faq-04",
+          "answerAr": "نعم. نبرم اتفاقيات توريد إطارية طويلة الأجل مع المنظمات والمؤسسات الكبرى لتثبيت أسعار الوحدات وتخصيص مخزون استراتيجي للاستجابة السريعة في حالات الطوارئ.",
+          "answerEn": "Yes. We regularly establish formal framework supply agreements establishing predetermined unit pricing, inventory reservation buffers, and emergency replenishment response schedules for institutional clients.",
+          "category": "general",
+          "questionAr": "هل يمكن للمنظمات الإنسانية والشركات إبرام اتفاقيات توريد إطارية (Frame Agreements)؟",
+          "questionEn": "Can humanitarian organizations register frame supply agreements with FLOW LINES?"
         }
-      ]
+      ],
+      "headingAr": "الأسئلة الشائعة وإرشادات التوريد والتعاقد",
+      "headingEn": "Frequently Asked Questions & Procurement Guidance",
+      "subheadingAr": "إجابات واضحة وموثقة حول آلية تقديم الطلبات، فترات دراسة الجدوى، وثائق الشحن، وضمانات التوريد.",
+      "subheadingEn": "Essential operational answers regarding RFQ submission, feasibility reviews, Incoterms, and payment terms."
     },
-    "about_directorial": {
-      "headingEn": "Who We Are & What Guides Our Work",
-      "headingAr": "من نحن وما الذي يوجه عملنا",
-      "directorNameEn": "Saleem Alabsi",
-      "directorNameAr": "سليم العبسي",
-      "directorTitleEn": "CEO · FLOW LINES Supply & Logistics",
-      "directorTitleAr": "المدير التنفيذي (CEO) · شركة فلو لاينز",
-      "directorPhotoUrl": "",
-      "directorStatementEn": "A commercial company specializing in supply solutions and logistics services built around real client needs, operational discipline, and timely fulfillment.",
-      "directorStatementAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية، مبنية على تلبية الاحتياجات الفعلية للعملاء، الانضباط التشغيلي، والالتزام بالتنفيذ.",
-      "profilePdfUrl": "/assets/aistudio/FLOWLINES_EN_PROFILE_b793f112.pdf",
-      "accordionItems": [
+    "footer_module": {
+      "phone": "+967-773995695",
+      "logoUrl": "/assets/aistudio/20261210_100622______6a343978.png",
+      "branches": [
         {
-          "id": "goal",
-          "titleEn": "01 · Reliability",
-          "titleAr": "01 · الموثوقية",
-          "contentEn": "Following through on commitments with consistency and care.",
-          "contentAr": "الوفاء بالالتزامات باستمرارية وعناية ودقة في التنفيذ."
-        },
-        {
-          "id": "vision",
-          "titleEn": "Vision & Practicality",
-          "titleAr": "الرؤية والعملية",
-          "contentEn": "To be a dependable and recognized partner in supply and logistics services by consistently delivering practical solutions suited to real requirements.",
-          "contentAr": "أن نكون شريكاً موثوقاً ومعتمداً في خدمات التوريد واللوجستيات من خلال تقديم حلول عملية تلائم المتطلبات الواقعية."
-        },
-        {
-          "id": "mission",
-          "titleEn": "Mission & Responsiveness",
-          "titleAr": "الرسالة والاستجابة السريعة",
-          "contentEn": "To simplify sourcing, supply, and freight coordination for organizations and businesses through organized services, clear communication, and timely fulfillment.",
-          "contentAr": "تسهيل عمليات التوريد والتسعير وتنسيق الشحن للمنظمات والشركات عبر خدمات منظمة وتواصل واضح واستجابة سريعة."
-        },
-        {
-          "id": "task",
-          "titleEn": "04 · Flexibility",
-          "titleAr": "04 · المرونة التشغيلية",
-          "contentEn": "Adapting seamlessly to diverse client sectors—from humanitarian field agencies to public utilities and private enterprises.",
-          "contentAr": "التكيف المرن مع تنوع قطاعات العملاء من المنظمات الإنسانية والهيئات الحكومية وحتى الشركات التجارية."
+          "cityAr": "عدن – خور مكسر",
+          "cityEn": "Khormaksar, Aden",
+          "countryAr": "اليمن (المقر الرئيسي)",
+          "countryEn": "Yemen (HQ)"
         }
-      ]
-    },
-    "services_carousel": {
-      "headingEn": "12 Defined Operational Divisions + Custom Procurement",
-      "headingAr": "اثنا عشر مجالاً تشغيلياً معتمداً + طلبات التوريد المخصصة",
-      "subheadingEn": "Explore FLOW LINES approved categories with direct access to tailored requisition forms and itemized engineering specifications.",
-      "subheadingAr": "استعرض مجالات التوريد والخدمات اللوجستية المعتمدة مع إمكانية تقديم طلب تسعيرة فوري عبر نماذج مخصصة لكل مجال.",
-      "showCustomServiceCard": true,
-      "customServiceTitleEn": "Special Sourcing & Custom Requirements",
-      "customServiceTitleAr": "طلب توريد خاص / مواصفات مخصصة",
-      "customServiceDescEn": "Have non-standard bills of quantities, specialized tenders, or complex multimodal freight requirements? Submit your custom BOQ directly to our senior engineering desk.",
-      "customServiceDescAr": "هل لديك جداول كميات خارج التصنيفات المعتادة أو مواصفات خاصة بمناقصة محددة؟ أرسل متطلباتك الفنية ليتولى فريق العمليات دراستها وتقديم عرض أسعار مخصص."
-    },
-    "testimonials_carousel": {
-      "headingEn": "Institutional Feedback & Partner Endorsements",
-      "headingAr": "شهادات الشركاء وتقييمات إدارات المشتريات",
-      "subheadingEn": "Verified feedback from procurement specialists, operations heads, and project coordinators.",
-      "subheadingAr": "آراء وتقييمات موثقة من مسؤولي التوريد، مديري المشاريع، ومنسقي العمليات اللوجستية.",
-      "displayStyle": "rating_photo_text",
-      "allowPublicSubmissions": true,
-      "items": [
-        {
-          "id": "test-01",
-          "clientName": "Dr. Tariq Al-Badr",
-          "clientRole": "Regional Procurement Lead",
-          "clientCompany": "Humanitarian Health Initiative",
-          "clientPhotoUrl": "",
-          "rating": 5,
-          "commentEn": "FLOW LINES coordinated a 40-unit solar direct-drive vaccine cold room setup for remote clinics. The technical compliance documentation and lead-time adherence were exemplary.",
-          "commentAr": "أدارت فلو لاينز توريد 40 وحدة تبريد وحفظ لقاحات بالطاقة الشمسية لمراكزنا الميدانية. كان التوثيق الفني والالتزام بالجداول الزمنية على أعلى مستويات الاحترافية.",
-          "status": "approved",
-          "createdAt": "2026-10-18T10:00:00Z"
-        },
-        {
-          "id": "test-02",
-          "clientName": "Eng. Khalid Al-Otaibi",
-          "clientRole": "Senior Projects Manager",
-          "clientCompany": "InfraPower Contracting",
-          "clientPhotoUrl": "",
-          "rating": 5,
-          "commentEn": "The itemized commercial quotations and rapid delivery of armored copper power cables saved our team over two weeks of project downtime. A truly dependable partner.",
-          "commentAr": "وضوح عروض الأسعار وسرعة توريد كابلات الجهد المنخفض المسلحة جنبت موقعنا الإنشائي توقفاً كاد يمتد لأسبوعين. شريك توريدي نعتمد عليه بثقة.",
-          "status": "approved",
-          "createdAt": "2026-10-24T14:30:00Z"
-        },
-        {
-          "id": "test-03",
-          "clientName": "Elena Rostova",
-          "clientRole": "Supply Chain Coordinator",
-          "clientCompany": "Global Development Forum",
-          "clientPhotoUrl": "",
-          "rating": 5,
-          "commentEn": "From customs clearance coordination to final warehouse drop-off, the multimodal transport visibility and status reporting gave our audit team complete peace of mind.",
-          "commentAr": "من التخليص الجمركي في الميناء وحتى تفريغ الشحنة في مستودعاتنا المركزية، كان التتبع المستمر والتقارير الميدانية محل تقدير فريق التدقيق لدينا.",
-          "status": "approved",
-          "createdAt": "2026-11-01T09:15:00Z"
-        }
-      ]
+      ],
+      "sloganAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
+      "sloganEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
+      "websiteUrl": "https://flowlines.pro",
+      "socialLinks": {},
+      "generalEmail": "info@flowlines.pro",
+      "descriptionAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية للمنظمات الدولية والجهات الحكومية والشركات والقطاع الخاص.",
+      "descriptionEn": "A commercial company specializing in supply solutions and logistics services for international organizations, government institutions, NGOs, and commercial businesses.",
+      "facilityNameAr": "فلو لاينز",
+      "facilityNameEn": "FLOW LINES",
+      "copyrightTextAr": "© 2027 فلو لاينز. جميع الحقوق محفوظة. حلول الإمداد والخدمات اللوجستية.",
+      "copyrightTextEn": "© 2027 FLOW LINES. All rights reserved. Supply Solutions & Logistics Services.",
+      "poweredByTextAr": "flowlines.pro · ceo@flowlines.pro · crm@flowlines.pro · info@flowlines.pro",
+      "poweredByTextEn": "flowlines.pro · ceo@flowlines.pro · crm@flowlines.pro · info@flowlines.pro",
+      "procurementEmail": "crm@flowlines.pro",
+      "headquartersAddressAr": "اليمن – عدن – خور مكسر",
+      "headquartersAddressEn": "Khormaksar, Aden, Yemen"
     },
     "brand_partners": {
-      "headingEn": "Trusted Suppliers, Carriers & Institutional Clients",
-      "headingAr": "شبكة الموردين المعتمدين وشركاء النقل والعملاء",
-      "colorMode": "color",
-      "cardStyle": "logo_with_name",
-      "autoScrollSpeed": 30,
       "partners": [
         {
           "id": "bp-01",
@@ -1385,222 +1325,282 @@
           "logoUrl": "",
           "subtitle": "Enterprise Networking & IT"
         }
-      ]
+      ],
+      "cardStyle": "logo_with_name",
+      "colorMode": "color",
+      "headingAr": "شبكة الموردين المعتمدين وشركاء النقل والعملاء",
+      "headingEn": "Trusted Suppliers, Carriers & Institutional Clients",
+      "autoScrollSpeed": 30
+    },
+    "ticker_marquee": {
+      "items": [
+        {
+          "id": "tick-01",
+          "textAr": "بدء استقبال طلبات التوريد لمشاريع الطاقة الشمسية والألواح عالية الكفاءة للربع الحالي",
+          "textEn": "Direct Procurement Intake active for Tier-1 Solar PV modules & Inverter packages",
+          "category": "news"
+        },
+        {
+          "id": "tick-02",
+          "textAr": "رحلات شحن جوي مباشرة ومجدولة للمساعدات الإنسانية واللوازم الطبية العاجلة",
+          "textEn": "Air Cargo charters available for urgent humanitarian & medical relief supplies",
+          "category": "special_offer"
+        },
+        {
+          "id": "tick-03",
+          "textAr": "بروتوكول تدقيق معتمد: تصدر جميع عروض الأسعار بأسعار وحدات موثقة وتواريخ تسليم واقعية",
+          "textEn": "Audited Sourcing Protocol: Every quotation features verified stock & certified lead times",
+          "category": "announcement"
+        },
+        {
+          "id": "tick-04",
+          "textAr": "إمداد موثوق · لوجستيات متصلة · حلول عملية",
+          "textEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
+          "category": "marketing"
+        }
+      ],
+      "direction": "rtl",
+      "speedSeconds": 35
+    },
+    "cinematic_slider": {
+      "slides": [
+        {
+          "id": "slide-01",
+          "ctaLink": "services:logistics",
+          "titleAr": "ممرات الشحن متعدد الوسائط عبر المسارات الاستراتيجية",
+          "titleEn": "Multimodal Freight Transit Across Strategic Corridors",
+          "ctaTextAr": "استعراض خدمات الشحن",
+          "ctaTextEn": "Explore Freight Services",
+          "bgImageUrl": "/src/assets/images/multimodal_freight_1793843609104.jpg",
+          "subtitleAr": "تكامل احترافي للشحن الجوي والبحري والنقل البري المعتمد لربط الموانئ الدولية مباشرة بمواقع المشاريع في عدن والمنطقة.",
+          "subtitleEn": "Air, sea, and overland cargo operations connecting international hubs directly to Aden and regional project sites."
+        },
+        {
+          "id": "slide-02",
+          "ctaLink": "services:solar_energy",
+          "titleAr": "حلول الطاقة الشمسية المتكاملة للمواقع والمؤسسات",
+          "titleEn": "Turnkey Solar Energy & Field Power Systems",
+          "ctaTextAr": "عرض حلول الطاقة الشمسية",
+          "ctaTextEn": "View Solar Solutions",
+          "bgImageUrl": "/src/assets/images/solar_clean_energy_1793843608190.jpg",
+          "subtitleAr": "ألواح شمسية من الفئة الأولى، محولات هجينة ثلاثية الطور، وأنظمة تخزين طاقة مصممة للمستشفيات والمجمعات الميدانية.",
+          "subtitleEn": "Tier-1 photovoltaic panels, hybrid inverters, and energy storage installations built for clinics, institutions, and remote camps."
+        },
+        {
+          "id": "slide-03",
+          "ctaLink": "services:air_conditioning_refrigeration",
+          "titleAr": "التكييف التجاري وسلاسل التبريد والصيانة المعتمدة",
+          "titleEn": "Commercial Refrigeration, HVAC & Technical Engineering",
+          "ctaTextAr": "استكشاف التبريد والصيانة",
+          "ctaTextEn": "Cold Chain & HVAC",
+          "bgImageUrl": "/src/assets/images/hvac_tech_engineer_1795908993507.jpg",
+          "subtitleAr": "غرف تبريد معيارية لحفظ الأدوية والأغذية، أنظمة تكييف مركزية، وحزم الصيانة والتركيب الكهروميكانيكية.",
+          "subtitleEn": "Modular cold rooms, vaccine refrigeration, commercial HVAC units, and certified preventive maintenance packages."
+        },
+        {
+          "id": "slide-04",
+          "ctaLink": "quote",
+          "titleAr": "المواد التموينية والقرطاسية ومستلزمات النظافة المؤسسية",
+          "titleEn": "Institutional Goods, Hygiene & Humanitarian Supplies",
+          "ctaTextAr": "إرسال جدول الكميات",
+          "ctaTextEn": "Submit Bill of Quantities",
+          "bgImageUrl": "/src/assets/images/institutional_supplies_flatlay_1795908992364.jpg",
+          "subtitleAr": "توريد منظم وعالي الاعتمادية للسلع الغذائية الجافة، مواد التعقيم الصحي (WASH)، ومستلزمات الطباعة المكتبية.",
+          "subtitleEn": "Structured bulk procurement for fortified food commodities, WASH disinfection products, and OEM institutional stationery."
+        }
+      ],
+      "aspectRatio": "responsive",
+      "autoplayDurationMs": 6500
+    },
+    "about_directorial": {
+      "headingAr": "من نحن وما الذي يوجه عملنا",
+      "headingEn": "Who We Are & What Guides Our Work",
+      "profilePdfUrl": "/assets/aistudio/FLOWLINES_EN_PROFILE_b793f112.pdf",
+      "accordionItems": [
+        {
+          "id": "goal",
+          "titleAr": "01 · الموثوقية",
+          "titleEn": "01 · Reliability",
+          "contentAr": "الوفاء بالالتزامات باستمرارية وعناية ودقة في التنفيذ.",
+          "contentEn": "Following through on commitments with consistency and care."
+        },
+        {
+          "id": "vision",
+          "titleAr": "الرؤية والعملية",
+          "titleEn": "Vision & Practicality",
+          "contentAr": "أن نكون شريكاً موثوقاً ومعتمداً في خدمات التوريد واللوجستيات من خلال تقديم حلول عملية تلائم المتطلبات الواقعية.",
+          "contentEn": "To be a dependable and recognized partner in supply and logistics services by consistently delivering practical solutions suited to real requirements."
+        },
+        {
+          "id": "mission",
+          "titleAr": "الرسالة والاستجابة السريعة",
+          "titleEn": "Mission & Responsiveness",
+          "contentAr": "تسهيل عمليات التوريد والتسعير وتنسيق الشحن للمنظمات والشركات عبر خدمات منظمة وتواصل واضح واستجابة سريعة.",
+          "contentEn": "To simplify sourcing, supply, and freight coordination for organizations and businesses through organized services, clear communication, and timely fulfillment."
+        },
+        {
+          "id": "task",
+          "titleAr": "04 · المرونة التشغيلية",
+          "titleEn": "04 · Flexibility",
+          "contentAr": "التكيف المرن مع تنوع قطاعات العملاء من المنظمات الإنسانية والهيئات الحكومية وحتى الشركات التجارية.",
+          "contentEn": "Adapting seamlessly to diverse client sectors—from humanitarian field agencies to public utilities and private enterprises."
+        }
+      ],
+      "directorNameAr": "سليم العبسي",
+      "directorNameEn": "Saleem Alabsi",
+      "directorTitleAr": "المدير التنفيذي (CEO) · شركة فلو لاينز",
+      "directorTitleEn": "CEO · FLOW LINES Supply & Logistics",
+      "directorPhotoUrl": "",
+      "directorStatementAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية، مبنية على تلبية الاحتياجات الفعلية للعملاء، الانضباط التشغيلي، والالتزام بالتنفيذ.",
+      "directorStatementEn": "A commercial company specializing in supply solutions and logistics services built around real client needs, operational discipline, and timely fulfillment."
+    },
+    "services_carousel": {
+      "headingAr": "اثنا عشر مجالاً تشغيلياً معتمداً + طلبات التوريد المخصصة",
+      "headingEn": "12 Defined Operational Divisions + Custom Procurement",
+      "subheadingAr": "استعرض مجالات التوريد والخدمات اللوجستية المعتمدة مع إمكانية تقديم طلب تسعيرة فوري عبر نماذج مخصصة لكل مجال.",
+      "subheadingEn": "Explore FLOW LINES approved categories with direct access to tailored requisition forms and itemized engineering specifications.",
+      "customServiceDescAr": "هل لديك جداول كميات خارج التصنيفات المعتادة أو مواصفات خاصة بمناقصة محددة؟ أرسل متطلباتك الفنية ليتولى فريق العمليات دراستها وتقديم عرض أسعار مخصص.",
+      "customServiceDescEn": "Have non-standard bills of quantities, specialized tenders, or complex multimodal freight requirements? Submit your custom BOQ directly to our senior engineering desk.",
+      "customServiceTitleAr": "طلب توريد خاص / مواصفات مخصصة",
+      "customServiceTitleEn": "Special Sourcing & Custom Requirements",
+      "showCustomServiceCard": true
+    },
+    "contact_omnichannel": {
+      "headingAr": "التواصل المباشر مع عمليات فلو لاينز",
+      "headingEn": "Connect with FLOW LINES Operations",
+      "bgImageUrl": "/src/assets/images/partnership_supply_handshake_1795908992570.jpg",
+      "directPhone": "+967-773995695",
+      "subheadingAr": "اليمن – عدن – خور مكسر · القنوات البريدية المعتمدة والهاتف المباشر.",
+      "subheadingEn": "Khormaksar, Aden, Yemen · Official email desks & direct telephone coordination.",
+      "officialEmail": "info@flowlines.pro",
+      "whatsappNumber": "+967773995695",
+      "liveChatEnabled": true,
+      "whatsappMessage": "Hello FLOW LINES Operations, I have a procurement or logistics inquiry.",
+      "messengerUsername": "flowlines.pro"
     },
     "featured_promotions": {
-      "headingEn": "Strategic Procurement Packages & Seasonal Logistics Corridors",
-      "headingAr": "باقات التوريد الاستراتيجية وممرات الشحن الموسمية",
-      "layoutMode": "triple_split",
       "items": [
         {
           "id": "promo-01",
-          "titleEn": "Off-Grid Solar Energy Package for Facilities",
-          "titleAr": "باقة الطاقة الشمسية المتكاملة للمواقع الميدانية والمباني",
-          "subtitleEn": "Comprehensive PV panels, 15kW 3-phase hybrid inverter, and 20kWh LiFePO4 battery cabinet with pre-wired distribution board.",
-          "subtitleAr": "حزمة متكاملة تشمل الألواح، محول هجين 15 كيلوواط، بنك بطاريات ليثيوم 20 كيلوواط/ساعة، ولوحة توزيع مجهزة للتوصيل الفوري.",
-          "bgImageUrl": "/src/assets/images/solar_clean_energy_1793843608190.jpg",
-          "ctaTextEn": "Request Package Quote",
-          "ctaTextAr": "طلب تسعيرة الباقة",
-          "ctaLink": "quote:solar_energy",
+          "badgeAr": "باقة هندسية جاهزة",
           "badgeEn": "ENGINEERED BUNDLE",
-          "badgeAr": "باقة هندسية جاهزة"
+          "ctaLink": "quote:solar_energy",
+          "titleAr": "باقة الطاقة الشمسية المتكاملة للمواقع الميدانية والمباني",
+          "titleEn": "Off-Grid Solar Energy Package for Facilities",
+          "ctaTextAr": "طلب تسعيرة الباقة",
+          "ctaTextEn": "Request Package Quote",
+          "bgImageUrl": "/src/assets/images/solar_clean_energy_1793843608190.jpg",
+          "subtitleAr": "حزمة متكاملة تشمل الألواح، محول هجين 15 كيلوواط، بنك بطاريات ليثيوم 20 كيلوواط/ساعة، ولوحة توزيع مجهزة للتوصيل الفوري.",
+          "subtitleEn": "Comprehensive PV panels, 15kW 3-phase hybrid inverter, and 20kWh LiFePO4 battery cabinet with pre-wired distribution board."
         },
         {
           "id": "promo-02",
-          "titleEn": "Cold Chain Vaccine & Perishable Room Modular Setup",
-          "titleAr": "تجهيز غرف التبريد المعيارية لحفظ الأدوية والأغذية",
-          "subtitleEn": "Modular walk-in polyurethane cold rooms (-20°C to +4°C) with dual condensing units and remote digital temperature monitoring.",
-          "subtitleAr": "غرف تبريد معيارية سريعة التركيب بعوازل البولي يوريثان، وحدات تكثيف مزدوجة احتياطية، ومستشعرات تتبع عن بعد.",
-          "bgImageUrl": "/src/assets/images/cold_chain_pharma_1793843609191.jpg",
-          "ctaTextEn": "Inquire Cold Storage",
-          "ctaTextAr": "استفسار التبريد",
-          "ctaLink": "quote:air_conditioning_refrigeration",
+          "badgeAr": "مطابق للاشتراطات الصحية",
           "badgeEn": "COLD CHAIN COMPLIANT",
-          "badgeAr": "مطابق للاشتراطات الصحية"
+          "ctaLink": "quote:air_conditioning_refrigeration",
+          "titleAr": "تجهيز غرف التبريد المعيارية لحفظ الأدوية والأغذية",
+          "titleEn": "Cold Chain Vaccine & Perishable Room Modular Setup",
+          "ctaTextAr": "استفسار التبريد",
+          "ctaTextEn": "Inquire Cold Storage",
+          "bgImageUrl": "/src/assets/images/cold_chain_pharma_1793843609191.jpg",
+          "subtitleAr": "غرف تبريد معيارية سريعة التركيب بعوازل البولي يوريثان، وحدات تكثيف مزدوجة احتياطية، ومستشعرات تتبع عن بعد.",
+          "subtitleEn": "Modular walk-in polyurethane cold rooms (-20°C to +4°C) with dual condensing units and remote digital temperature monitoring."
         },
         {
           "id": "promo-03",
-          "titleEn": "Dedicated Linehaul Road Freight: Gulf & Regional Gateways",
-          "titleAr": "خدمات النقل البري المباشر لممرات الخليج والمنافذ الإقليمية",
-          "subtitleEn": "Heavy 40-ton articulated flatbeds and curtain-siders operating daily across UAE, Saudi Arabia, Oman, and Jordan corridors.",
-          "subtitleAr": "شاحنات نقل ثقيل ومقطورات مسطحة ومغلقة بسعة حتى 40 طناً مع تتبع الأقمار الصناعية والتخليص المسبق.",
-          "bgImageUrl": "/src/assets/images/multimodal_freight_1793843609104.jpg",
-          "ctaTextEn": "Book Corridor Transit",
-          "ctaTextAr": "حجز ممر النقل",
-          "ctaLink": "quote:land_transportation",
+          "badgeAr": "مسارات يومية منتظمة",
           "badgeEn": "DAILY CORRIDORS",
-          "badgeAr": "مسارات يومية منتظمة"
-        }
-      ]
-    },
-    "blog_feed": {
-      "headingEn": "Procurement Insights & Logistics Intelligence",
-      "headingAr": "دراسات التوريد وتحليلات سلاسل الإمداد اللوجستية",
-      "subheadingEn": "Industry reports, technical guides, and compliance standards from our operations desk.",
-      "subheadingAr": "تقارير فنية، إرشادات الشراء المؤسسي، ومعايير الامتثال في الشحن وسلاسل الإمداد.",
-      "displayLimit": 5,
-      "layoutStyle": "carousel",
-      "showCategoryFilters": true,
-      "posts": [
-        {
-          "id": "blog-01",
-          "titleEn": "How to Specify Commercial LiFePO4 Energy Storage for Off-Grid Clinics",
-          "titleAr": "دليل المواصفات الفنية لبطاريات الليثيوم LiFePO4 للمنشآت والمرافق الصحية",
-          "category": "energy",
-          "author": "Technical Procurement Desk",
-          "publishDate": "2026-11-01",
-          "readTimeMinutes": 6,
-          "imageUrl": "/src/assets/images/solar_clean_energy_1793843608190.jpg",
-          "summaryEn": "An operational breakdown of thermal runaway prevention, DOD ratings, cycle longevity, and BMS communication protocols for remote solar setups.",
-          "summaryAr": "دراسة تشغيلية حول معايير الأمان الحراري، عمق التفريغ (DOD)، عدد الدورات الافتراضية، وبروتوكولات إدارة البطاريات الذكية BMS في الأنظمة المستقلة.",
-          "contentEn": "Reliable power in remote humanitarian compounds is a non-negotiable operational prerequisite...",
-          "contentAr": "تعد استمرارية الطاقة في المنشآت الميدانية والمستشفيات النائية ركيزة لا غنى عنها...",
-          "featured": true
-        },
-        {
-          "id": "blog-02",
-          "titleEn": "Cold-Chain Telemetry: Mitigating Temperature Excursions in Pharma Transit",
-          "titleAr": "تقنيات التتبع الرقمي لسلاسل التبريد وضمان سلامة الأدوية الحساسة",
-          "category": "cold_chain",
-          "author": "Quality Assurance Office",
-          "publishDate": "2026-10-27",
-          "readTimeMinutes": 5,
-          "imageUrl": "/src/assets/images/cold_chain_pharma_1793843609191.jpg",
-          "summaryEn": "Best practices for continuous GPS/temperature logging, data download compliance, and multi-stage reefer contingency plans.",
-          "summaryAr": "أفضل الممارسات لتوثيق درجات الحرارة آلياً أثناء النقل والشحن، واستيفاء اشتراطات منظمة الصحة العالمية لسلامة المستحضرات الحيوية.",
-          "contentEn": "Pharmaceutical cargo demands continuous adherence to strict temperature ranges...",
-          "contentAr": "يتطلب شحن المواد الدوائية واللقاحات الحيوية الالتزام بنطاقات حرارية صارمة لا تحتمل التهاون...",
-          "featured": true
-        },
-        {
-          "id": "blog-03",
-          "titleEn": "Multimodal Incoterms 2020: Risk Transfer Protocols from Factory to Delivery Site",
-          "titleAr": "دليل قواعد التجارة الدولية (Incoterms 2020) في الشحن متعدد الوسائط ونقل المخاطر",
-          "category": "logistics",
-          "author": "Freight Logistics Department",
-          "publishDate": "2026-10-20",
-          "readTimeMinutes": 8,
-          "imageUrl": "/src/assets/images/hero_global_logistics_1793843606919.jpg",
-          "summaryEn": "Comparing FCA, CPT, CIP, and DAP terms in multi-carrier international procurement pipelines.",
-          "summaryAr": "مقارنة شاملة بين شروط التسليم FCA و CPT و CIP و DAP لتحديد المسؤوليات ونقاط نقل التأمين في عقود التوريد الدولية.",
-          "contentEn": "Institutional procurement contracts require absolute clarity regarding insurance and carrier liability...",
-          "contentAr": "تتطلب عقود التوريد المؤسسي وضوحاً تاماً في تحديد نقاط انتقال المسؤولية والتأمين لتجنب أي نزاعات تشغيلية...",
-          "featured": true
-        }
-      ]
-    },
-    "faq_accordion": {
-      "headingEn": "Frequently Asked Questions & Procurement Guidance",
-      "headingAr": "الأسئلة الشائعة وإرشادات التوريد والتعاقد",
-      "subheadingEn": "Essential operational answers regarding RFQ submission, feasibility reviews, Incoterms, and payment terms.",
-      "subheadingAr": "إجابات واضحة وموثقة حول آلية تقديم الطلبات، فترات دراسة الجدوى، وثائق الشحن، وضمانات التوريد.",
-      "items": [
-        {
-          "id": "faq-01",
-          "category": "procurement",
-          "questionEn": "How does FLOW LINES handle bills of quantities (BOQ) with specialized engineering specifications?",
-          "questionAr": "كيف تتعامل فلو لاينز مع جداول الكميات (BOQ) التي تحتوي على مواصفات هندسية دقيقة؟",
-          "answerEn": "Our procurement engineering desk immediately reviews your line items, checks manufacturer compliance sheets against requested standards (e.g. IEC, ISO, CE), verifies lead times with tier-1 suppliers, and issues an itemized formal quotation with guaranteed pricing validity.",
-          "answerAr": "يتولى قسم الهندسة والمشتريات لدينا فحص بنود جدول الكميات بدقة، ومطابقة شهادات المصنعين مع المعايير المطلوبة (مثل IEC و ISO و CE)، والتحقق من توافر المخزون، ثم إصدار عرض أسعار رسمي معتمد يوضح أسعار الوحدات وفترة الصلاحية."
-        },
-        {
-          "id": "faq-02",
-          "category": "logistics",
-          "questionEn": "What freight modes do you coordinate for cross-border and landlocked delivery sites?",
-          "questionAr": "ما هي وسائط الشحن التي تقدمها فلو لاينز للوجهات البرية والدول الحبيسة؟",
-          "answerEn": "We provide end-to-end multimodal logistics including scheduled air freight, ocean container shipping (FCL/LCL) to regional port hubs, and bonded overland linehaul transit directly to project delivery compounds with full customs documentation support.",
-          "answerAr": "نوفر حلول شحن متعددة الوسائط متكاملة تبدأ بالشحن الجوي أو البحري (حاويات كاملة أو مجمعة) إلى موانئ الترانزيت الإقليمية، تليها شاحنات النقل البري المؤمنة حتى موقع التسليم النهائي مع التخليص الجمركي الكامل."
-        },
-        {
-          "id": "faq-03",
-          "category": "quality",
-          "questionEn": "Are goods inspected prior to international shipping and handover?",
-          "questionAr": "هل تخضع البضائع والمعدات للفحص الفني والنوعي قبل شحنها وتسليمها؟",
-          "answerEn": "Yes. Pre-shipment inspections (PSI) and conformity certificates are compiled for all technical equipment and commodities. Formal handover protocols require signed proof-of-delivery (POD) and receiving notes.",
-          "answerAr": "نعم بكل تأكيد. تخضع جميع المعدات والشحنات للفحص قبل الشحن (PSI) وإصدار شهادات المطابقة، ولا يتم إغلاق ملف الطلب إلا بموجب محاضر استلام موقعة (POD) تؤكد مطابقة المواصفات المستلمة."
-        },
-        {
-          "id": "faq-04",
-          "category": "general",
-          "questionEn": "Can humanitarian organizations register frame supply agreements with FLOW LINES?",
-          "questionAr": "هل يمكن للمنظمات الإنسانية والشركات إبرام اتفاقيات توريد إطارية (Frame Agreements)؟",
-          "answerEn": "Yes. We regularly establish formal framework supply agreements establishing predetermined unit pricing, inventory reservation buffers, and emergency replenishment response schedules for institutional clients.",
-          "answerAr": "نعم. نبرم اتفاقيات توريد إطارية طويلة الأجل مع المنظمات والمؤسسات الكبرى لتثبيت أسعار الوحدات وتخصيص مخزون استراتيجي للاستجابة السريعة في حالات الطوارئ."
-        }
-      ]
-    },
-    "contact_omnichannel": {
-      "headingEn": "Connect with FLOW LINES Operations",
-      "headingAr": "التواصل المباشر مع عمليات فلو لاينز",
-      "subheadingEn": "Khormaksar, Aden, Yemen · Official email desks & direct telephone coordination.",
-      "subheadingAr": "اليمن – عدن – خور مكسر · القنوات البريدية المعتمدة والهاتف المباشر.",
-      "whatsappNumber": "+967773995695",
-      "whatsappMessage": "Hello FLOW LINES Operations, I have a procurement or logistics inquiry.",
-      "messengerUsername": "flowlines.pro",
-      "directPhone": "+967-773995695",
-      "officialEmail": "info@flowlines.pro",
-      "liveChatEnabled": true,
-      "bgImageUrl": "/src/assets/images/partnership_supply_handshake_1795908992570.jpg"
-    },
-    "footer_module": {
-      "logoUrl": "/assets/aistudio/20261210_100622______6a343978.png",
-      "facilityNameEn": "FLOW LINES",
-      "facilityNameAr": "فلو لاينز",
-      "sloganEn": "Reliable Supply. Connected Logistics. Practical Solutions.",
-      "sloganAr": "إمداد موثوق. لوجستيات متصلة. حلول عملية.",
-      "descriptionEn": "A commercial company specializing in supply solutions and logistics services for international organizations, government institutions, NGOs, and commercial businesses.",
-      "descriptionAr": "شركة تجارية متخصصة في حلول التوريد والخدمات اللوجستية للمنظمات الدولية والجهات الحكومية والشركات والقطاع الخاص.",
-      "phone": "+967-773995695",
-      "generalEmail": "info@flowlines.pro",
-      "procurementEmail": "crm@flowlines.pro",
-      "websiteUrl": "https://flowlines.pro",
-      "headquartersAddressEn": "Khormaksar, Aden, Yemen",
-      "headquartersAddressAr": "اليمن – عدن – خور مكسر",
-      "branches": [
-        {
-          "cityEn": "Khormaksar, Aden",
-          "cityAr": "عدن – خور مكسر",
-          "countryEn": "Yemen (HQ)",
-          "countryAr": "اليمن (المقر الرئيسي)"
+          "ctaLink": "quote:land_transportation",
+          "titleAr": "خدمات النقل البري المباشر لممرات الخليج والمنافذ الإقليمية",
+          "titleEn": "Dedicated Linehaul Road Freight: Gulf & Regional Gateways",
+          "ctaTextAr": "حجز ممر النقل",
+          "ctaTextEn": "Book Corridor Transit",
+          "bgImageUrl": "/src/assets/images/multimodal_freight_1793843609104.jpg",
+          "subtitleAr": "شاحنات نقل ثقيل ومقطورات مسطحة ومغلقة بسعة حتى 40 طناً مع تتبع الأقمار الصناعية والتخليص المسبق.",
+          "subtitleEn": "Heavy 40-ton articulated flatbeds and curtain-siders operating daily across UAE, Saudi Arabia, Oman, and Jordan corridors."
         }
       ],
-      "socialLinks": {},
-      "copyrightTextEn": "© 2027 FLOW LINES. All rights reserved. Supply Solutions & Logistics Services.",
-      "copyrightTextAr": "© 2027 فلو لاينز. جميع الحقوق محفوظة. حلول الإمداد والخدمات اللوجستية.",
-      "poweredByTextEn": "flowlines.pro · ceo@flowlines.pro · crm@flowlines.pro · info@flowlines.pro",
-      "poweredByTextAr": "flowlines.pro · ceo@flowlines.pro · crm@flowlines.pro · info@flowlines.pro"
+      "headingAr": "باقات التوريد الاستراتيجية وممرات الشحن الموسمية",
+      "headingEn": "Strategic Procurement Packages & Seasonal Logistics Corridors",
+      "layoutMode": "triple_split"
     },
-    "_placeholdersAudited": true
+    "_placeholdersAudited": true,
+    "testimonials_carousel": {
+      "items": [
+        {
+          "id": "test-01",
+          "rating": 5,
+          "status": "approved",
+          "commentAr": "أدارت فلو لاينز توريد 40 وحدة تبريد وحفظ لقاحات بالطاقة الشمسية لمراكزنا الميدانية. كان التوثيق الفني والالتزام بالجداول الزمنية على أعلى مستويات الاحترافية.",
+          "commentEn": "FLOW LINES coordinated a 40-unit solar direct-drive vaccine cold room setup for remote clinics. The technical compliance documentation and lead-time adherence were exemplary.",
+          "createdAt": "2026-10-18T10:00:00Z",
+          "clientName": "Dr. Tariq Al-Badr",
+          "clientRole": "Regional Procurement Lead",
+          "clientCompany": "Humanitarian Health Initiative",
+          "clientPhotoUrl": ""
+        },
+        {
+          "id": "test-02",
+          "rating": 5,
+          "status": "approved",
+          "commentAr": "وضوح عروض الأسعار وسرعة توريد كابلات الجهد المنخفض المسلحة جنبت موقعنا الإنشائي توقفاً كاد يمتد لأسبوعين. شريك توريدي نعتمد عليه بثقة.",
+          "commentEn": "The itemized commercial quotations and rapid delivery of armored copper power cables saved our team over two weeks of project downtime. A truly dependable partner.",
+          "createdAt": "2026-10-24T14:30:00Z",
+          "clientName": "Eng. Khalid Al-Otaibi",
+          "clientRole": "Senior Projects Manager",
+          "clientCompany": "InfraPower Contracting",
+          "clientPhotoUrl": ""
+        },
+        {
+          "id": "test-03",
+          "rating": 5,
+          "status": "approved",
+          "commentAr": "من التخليص الجمركي في الميناء وحتى تفريغ الشحنة في مستودعاتنا المركزية، كان التتبع المستمر والتقارير الميدانية محل تقدير فريق التدقيق لدينا.",
+          "commentEn": "From customs clearance coordination to final warehouse drop-off, the multimodal transport visibility and status reporting gave our audit team complete peace of mind.",
+          "createdAt": "2026-11-01T09:15:00Z",
+          "clientName": "Elena Rostova",
+          "clientRole": "Supply Chain Coordinator",
+          "clientCompany": "Global Development Forum",
+          "clientPhotoUrl": ""
+        }
+      ],
+      "headingAr": "شهادات الشركاء وتقييمات إدارات المشتريات",
+      "headingEn": "Institutional Feedback & Partner Endorsements",
+      "displayStyle": "rating_photo_text",
+      "subheadingAr": "آراء وتقييمات موثقة من مسؤولي التوريد، مديري المشاريع، ومنسقي العمليات اللوجستية.",
+      "subheadingEn": "Verified feedback from procurement specialists, operations heads, and project coordinators.",
+      "allowPublicSubmissions": true
+    }
   },
   "contactMessages": [
     {
       "id": "msg-1796790805458",
-      "fullName": "Jean-Luc Moreau",
       "email": "jl.moreau@diplomat-logistics.fr",
       "phone": "+33 1 42 68 55 00",
-      "subject": "Accord cadre corridors maritimes",
-      "message": "Demande de coordination logistique Aden 2027.",
-      "serviceInterest": "General",
-      "routedTo": "ceo@flowlines.pro",
-      "status": "new",
-      "createdAt": "2026-12-09T04:33:25.459Z",
       "isRead": false,
+      "status": "new",
+      "message": "Demande de coordination logistique Aden 2027.",
       "starred": false,
-      "archived": false
+      "subject": "Accord cadre corridors maritimes",
+      "archived": false,
+      "fullName": "Jean-Luc Moreau",
+      "routedTo": "ceo@flowlines.pro",
+      "createdAt": "2026-12-09T04:33:25.459Z",
+      "serviceInterest": "General"
     },
     {
       "id": "msg-01",
-      "fullName": "Eng. Salem Al-Nuaimi",
       "email": "salem.nuaimi@infraenergy.ae",
       "phone": "+971 50 112 3344",
-      "subject": "Inquiry regarding 50kW Three-Phase Inverter stock",
-      "message": "We require immediate delivery of 8 units of 50kW hybrid inverters for our solar plant expansion in Fujairah.",
-      "serviceInterest": "solar_energy",
-      "status": "new",
-      "createdAt": "2026-11-04T12:00:00Z",
       "isRead": false,
+      "status": "new",
+      "message": "We require immediate delivery of 8 units of 50kW hybrid inverters for our solar plant expansion in Fujairah.",
       "starred": false,
-      "archived": false
+      "subject": "Inquiry regarding 50kW Three-Phase Inverter stock",
+      "archived": false,
+      "fullName": "Eng. Salem Al-Nuaimi",
+      "createdAt": "2026-11-04T12:00:00Z",
+      "serviceInterest": "solar_energy"
     }
   ],
   "adminAuth": null

@@ -14,7 +14,9 @@ import { SuppliersPage } from './pages/SuppliersPage';
 import { ContactPage } from './pages/ContactPage';
 import { QuotePage } from './pages/QuotePage';
 import { TrackPage } from './pages/TrackPage';
+import { VerifyDocPage } from './pages/VerifyDocPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { ServiceLandingPage } from './pages/ServiceLandingPage';
 import { AdminPortal } from './pages/admin/AdminPortal';
 import { ServiceItem } from './types';
 import { INITIAL_SERVICES } from './data/initialData';
@@ -33,11 +35,19 @@ function AppContent() {
     }
     return null;
   });
+  const [landingServiceId, setLandingServiceId] = useState<string>(
+    initialRoute.page === 'service' && initialRoute.serviceId
+      ? initialRoute.serviceId
+      : 'solar_energy'
+  );
   const [quoteServiceId, setQuoteServiceId] = useState<string | undefined>(
     initialRoute.page === 'quote' ? initialRoute.serviceId : undefined
   );
   const [trackRef, setTrackRef] = useState<string | undefined>(
     initialRoute.page === 'track' ? initialRoute.ref : undefined
+  );
+  const [verifyDocCode, setVerifyDocCode] = useState<string | undefined>(
+    initialRoute.page === 'verify' ? initialRoute.doc : undefined
   );
 
   useEffect(() => {
@@ -59,6 +69,10 @@ function AppContent() {
       setCurrentPage(parsed.page);
       setQuoteServiceId(parsed.page === 'quote' ? parsed.serviceId : undefined);
       setTrackRef(parsed.page === 'track' ? parsed.ref : undefined);
+      setVerifyDocCode(parsed.page === 'verify' ? parsed.doc : undefined);
+      if (parsed.page === 'service' && parsed.serviceId) {
+        setLandingServiceId(parsed.serviceId);
+      }
       if (parsed.page === 'services' && parsed.serviceId) {
         const match = services.find((s) => s.id === parsed.serviceId);
         setModalService(match || null);
@@ -75,8 +89,12 @@ function AppContent() {
     const nextUrl = buildShareUrl(
       {
         page,
-        service: (page === 'quote' || page === 'services') && extra && extra !== 'custom' ? extra : undefined,
+        service:
+          (page === 'quote' || page === 'services' || page === 'service') && extra && extra !== 'custom'
+            ? extra
+            : undefined,
         ref: page === 'track' && extra ? extra : undefined,
+        doc: page === 'verify' && extra ? extra : undefined,
       },
       window.location.href
     );
@@ -94,7 +112,11 @@ function AppContent() {
   const handleNavigate = (page: string, extra?: any) => {
     const extraStr = typeof extra === 'string' ? extra : undefined;
 
-    if (page === 'services' && extraStr) {
+    if (page === 'service') {
+      const targetId = extraStr || 'solar_energy';
+      setLandingServiceId(targetId);
+      setModalService(null);
+    } else if (page === 'services' && extraStr) {
       const match = services.find((s) => s.id === extraStr);
       if (match) {
         setModalService(match);
@@ -103,11 +125,17 @@ function AppContent() {
       setQuoteServiceId(extraStr && extraStr !== 'custom' ? extraStr : undefined);
     } else if (page === 'track') {
       setTrackRef(extraStr);
+    } else if (page === 'verify') {
+      setVerifyDocCode(extraStr);
     }
 
     syncBrowserUrl(page, extraStr);
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenServiceLanding = (srv: ServiceItem) => {
+    handleNavigate('service', srv.id);
   };
 
   const handleInquireFromModal = (serviceId: string) => {
@@ -116,6 +144,9 @@ function AppContent() {
     setCurrentPage('quote');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const activeLandingService =
+    services.find((s) => s.id === landingServiceId) || services[0] || INITIAL_SERVICES[0];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F9FC] dark:bg-[#101C2C] text-[#08183A] dark:text-slate-100 transition-colors">
@@ -128,7 +159,7 @@ function AppContent() {
           <HomePage
             services={services}
             onNavigate={handleNavigate}
-            onOpenServiceModal={(srv) => setModalService(srv)}
+            onOpenServiceModal={handleOpenServiceLanding}
           />
         )}
 
@@ -138,7 +169,15 @@ function AppContent() {
           <ServicesPage
             services={services}
             onNavigate={handleNavigate}
-            onOpenServiceModal={(srv) => setModalService(srv)}
+            onOpenServiceModal={handleOpenServiceLanding}
+          />
+        )}
+
+        {currentPage === 'service' && activeLandingService && (
+          <ServiceLandingPage
+            service={activeLandingService}
+            allServices={services}
+            onNavigate={handleNavigate}
           />
         )}
 
@@ -160,10 +199,17 @@ function AppContent() {
           <TrackPage initialReference={trackRef} onNavigate={handleNavigate} />
         )}
 
+        {currentPage === 'verify' && (
+          <VerifyDocPage initialDoc={verifyDocCode} onNavigate={handleNavigate} />
+        )}
+
         {currentPage === 'privacy' && <PrivacyPage />}
 
         {currentPage === 'admin' && (
-          <AdminPortal onNavigateHome={() => handleNavigate('home')} />
+          <AdminPortal
+            onNavigateHome={() => handleNavigate('home')}
+            onServicesUpdated={setServices}
+          />
         )}
       </main>
 
@@ -179,6 +225,10 @@ function AppContent() {
           service={modalService}
           onClose={() => setModalService(null)}
           onInquire={handleInquireFromModal}
+          onOpenLanding={(id) => {
+            setModalService(null);
+            handleNavigate('service', id);
+          }}
         />
       )}
     </div>

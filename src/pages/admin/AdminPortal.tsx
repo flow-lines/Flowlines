@@ -6,29 +6,62 @@ import {
   CustomerRecord,
   QuotationRecord,
   InvoiceRecord,
+  PurchaseOrderRecord,
+  CatalogItemRecord,
+  ServiceItem,
   CompanySettings,
   CMSContent,
   ContactMessageRecord,
+  PhonebookContact,
+  OfficialLetterRecord,
+  OfficeTaskRecord,
+  ShipmentTrackingRecord,
+  CompanyExpenseRecord,
+  CompanyVaultDocument,
 } from '../../types';
+import { INITIAL_SERVICES } from '../../data/initialData';
 import { formatCurrency } from '../../utils/procurementLogic';
 import { copyTextWithFallback } from '../../utils/shareUtils';
 import { PrintableQuotation } from '../../components/PrintableQuotation';
 import { PrintableInvoice } from '../../components/PrintableInvoice';
+import { PrintablePurchaseOrder } from '../../components/admin/PrintablePurchaseOrder';
 import { HomePageCustomizer } from '../../components/admin/HomePageCustomizer';
 import { InternalInbox } from '../../components/admin/InternalInbox';
+import { PurchaseOrdersPanel, PurchaseOrderPrefill } from '../../components/admin/PurchaseOrdersPanel';
+import { InvoicePaymentsModal } from '../../components/admin/InvoicePaymentsModal';
+import { SupplierDirectoryPanel } from '../../components/admin/SupplierDirectoryPanel';
+import { CustomersDirectoryPanel } from '../../components/admin/CustomersDirectoryPanel';
+import { DocumentsCenterPanel } from '../../components/admin/DocumentsCenterPanel';
+import { OperationsDeskPanel } from '../../components/admin/OperationsDeskPanel';
+import { PhonebookPanel } from '../../components/admin/PhonebookPanel';
+import { FinanceVaultPanel } from '../../components/admin/FinanceVaultPanel';
+import {
+  buildDocumentVerificationUrl,
+  buildDocumentWhatsAppUrl,
+  collectAdminAlerts,
+  GlobalSearchHit,
+  runGlobalAdminSearch,
+} from '../../utils/operationsLogic';
+import { getServiceTitle } from '../../utils/i18nData';
+import { AdminMobileDock } from '../../components/admin/AdminMobileDock';
+import { PWAInstallButton } from '../../components/PWAInstallButton';
 import {
   LayoutDashboard,
   Inbox,
   Users,
+  BookUser,
+  ScrollText,
+  CheckSquare,
+  Wallet,
   Building2,
   FileCheck2,
   Receipt,
+  ShoppingCart,
   FileEdit,
   Settings as SettingsIcon,
   Shield,
   Plus,
   Printer,
-  CheckCircle2,
   XCircle,
   Save,
   RefreshCw,
@@ -48,6 +81,17 @@ import {
   Copy,
   Check,
   Send,
+  BellRing,
+  BookmarkPlus,
+  TrendingUp,
+  Search,
+  Menu,
+  X,
+  MessageCircle,
+  Sparkles,
+  Edit3,
+  Smartphone,
+  ArrowUpRight,
 } from 'lucide-react';
 
 function downloadCsvFile(filename: string, headers: string[], rows: (string | number | null | undefined)[][]) {
@@ -84,6 +128,7 @@ function downloadJsonFile(filename: string, data: unknown) {
 
 interface AdminPortalProps {
   onNavigateHome: () => void;
+  onServicesUpdated?: (services: ServiceItem[]) => void;
 }
 
 interface StorageStatusResponse {
@@ -135,7 +180,7 @@ const INVOICE_STATUS_LABELS: Record<string, { ar: string; en: string }> = {
   Cancelled: { ar: 'ملغاة', en: 'Cancelled' },
 };
 
-export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
+export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome, onServicesUpdated }) => {
   const {
     user,
     token,
@@ -161,7 +206,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     | 'customers'
     | 'suppliers'
     | 'quotations'
+    | 'purchaseOrders'
     | 'invoices'
+    | 'documents'
+    | 'operations'
+    | 'phonebook'
+    | 'financeVault'
     | 'modules'
     | 'cms'
     | 'settings'
@@ -189,7 +239,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [quotations, setQuotations] = useState<QuotationRecord[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderRecord[]>([]);
+  const [catalogItems, setCatalogItems] = useState<CatalogItemRecord[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>(INITIAL_SERVICES);
   const [contactMessages, setContactMessages] = useState<ContactMessageRecord[]>([]);
+  const [phonebookContacts, setPhonebookContacts] = useState<PhonebookContact[]>([]);
+  const [officialLetters, setOfficialLetters] = useState<OfficialLetterRecord[]>([]);
+  const [officeTasks, setOfficeTasks] = useState<OfficeTaskRecord[]>([]);
+  const [shipments, setShipments] = useState<ShipmentTrackingRecord[]>([]);
+  const [expenses, setExpenses] = useState<CompanyExpenseRecord[]>([]);
+  const [companyVault, setCompanyVault] = useState<CompanyVaultDocument[]>([]);
   const [settings, setSettings] = useState<CompanySettings | null>(null);
   const [cmsContent, setCmsContent] = useState<CMSContent | null>(null);
   const [storageStatus, setStorageStatus] = useState<StorageStatusResponse | null>(null);
@@ -200,12 +259,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const [sqlCopied, setSqlCopied] = useState(false);
   const [copiedQuoteId, setCopiedQuoteId] = useState<string | null>(null);
 
-  // Modals State
-  const [selectedSupplier, setSelectedSupplier] = useState<SupplierRecord | null>(null);
+  // Modals & Operational Prefill State
+  const [poPrefill, setPoPrefill] = useState<PurchaseOrderPrefill | null>(null);
+  const [invoiceLedgerTarget, setInvoiceLedgerTarget] = useState<InvoiceRecord | null>(null);
   const [printableQuote, setPrintableQuote] = useState<QuotationRecord | null>(null);
   const [printableInvoice, setPrintableInvoice] = useState<InvoiceRecord | null>(null);
+  const [printablePo, setPrintablePo] = useState<PurchaseOrderRecord | null>(null);
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
   const [clearingDemo, setClearingDemo] = useState(false);
+
+  // Telegram Settings transient inputs
+  const [telegramNewToken, setTelegramNewToken] = useState('');
+  const [clearTelegramToken, setClearTelegramToken] = useState(false);
+  const [testingTelegram, setTestingTelegram] = useState(false);
 
   // Create Quotation Modal State
   const [showCreateQuoteModal, setShowCreateQuoteModal] = useState(false);
@@ -216,11 +282,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const [newQuoteTaxRate, setNewQuoteTaxRate] = useState(0);
   const [newQuoteShipping, setNewQuoteShipping] = useState(0);
   const [newQuoteRequestId, setNewQuoteRequestId] = useState('');
+  const [selectedCatalogId, setSelectedCatalogId] = useState('');
   const [newQuoteItems, setNewQuoteItems] = useState<
     { description: string; quantity: number; unit: string; unitPrice: number; discountPercent: number }[]
   >([{ description: '', quantity: 1, unit: 'Units', unitPrice: 0, discountPercent: 0 }]);
 
-  // Create / Update Invoice Modals
+  // Create Invoice Modal State
   const [showCreateInvoiceModal, setShowCreateInvoiceModal] = useState(false);
   const [invRecipientName, setInvRecipientName] = useState('');
   const [invRecipientEmail, setInvRecipientEmail] = useState('');
@@ -231,11 +298,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
   const [invDueDate, setInvDueDate] = useState(() => new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]);
   const [invNotes, setInvNotes] = useState('');
 
-  const [editingInvoice, setEditingInvoice] = useState<InvoiceRecord | null>(null);
-  const [editInvStatus, setEditInvStatus] = useState<string>('Issued');
-  const [editInvAmountPaid, setEditInvAmountPaid] = useState<number>(0);
-  const [editInvPaymentRef, setEditInvPaymentRef] = useState<string>('');
-  const [editInvNotes, setEditInvNotes] = useState<string>('');
+  // Mobile Drawer, Global Search & Service CMS State
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [showSearchModal, setShowSearchModal] = useState(false);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('solar_energy');
+  const [serviceDraft, setServiceDraft] = useState<{
+    titleAr: string;
+    titleEn: string;
+    overviewAr: string;
+    overviewEn: string;
+    scopeAr: string;
+    scopeEn: string;
+  } | null>(null);
+  const [savingService, setSavingService] = useState(false);
 
   const tStatus = (map: Record<string, { ar: string; en: string }>, key: string) =>
     map[key] ? (isAr ? map[key].ar : map[key].en) : key;
@@ -252,6 +328,113 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     return reqUnread + supUnread + msgUnread;
   }, [requests, suppliers, contactMessages]);
 
+  const adminAlerts = useMemo(
+    () => collectAdminAlerts({ requests, invoices, vaultDocs: companyVault }),
+    [requests, invoices, companyVault]
+  );
+
+  const globalSearchHits = useMemo(
+    () =>
+      runGlobalAdminSearch(
+        globalSearchQuery,
+        {
+          requests,
+          customers,
+          suppliers,
+          quotations,
+          invoices,
+          purchaseOrders,
+          letters: officialLetters,
+        },
+        18
+      ),
+    [globalSearchQuery, requests, customers, suppliers, quotations, invoices, purchaseOrders, officialLetters]
+  );
+
+  const partnerPhoneLookup = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of customers) {
+      if (!c.phone) continue;
+      if (c.email) map.set(`email:${c.email.trim().toLowerCase()}`, c.phone);
+      if (c.contactName) map.set(`name:${c.contactName.trim().toLowerCase()}`, c.phone);
+      if (c.companyName) map.set(`co:${c.companyName.trim().toLowerCase()}`, c.phone);
+    }
+    for (const r of requests) {
+      if (!r.phone) continue;
+      if (r.email) map.set(`email:${r.email.trim().toLowerCase()}`, r.phone);
+      if (r.fullName) map.set(`name:${r.fullName.trim().toLowerCase()}`, r.phone);
+    }
+    for (const pb of phonebookContacts) {
+      const tel = pb.whatsapp || pb.phone;
+      if (!tel) continue;
+      if (pb.email) map.set(`email:${pb.email.trim().toLowerCase()}`, tel);
+      if (pb.name) map.set(`name:${pb.name.trim().toLowerCase()}`, tel);
+    }
+    return map;
+  }, [customers, requests, phonebookContacts]);
+
+  const resolvePartnerPhone = useCallback(
+    (email?: string, name?: string, company?: string): string => {
+      if (email && partnerPhoneLookup.has(`email:${email.trim().toLowerCase()}`)) {
+        return partnerPhoneLookup.get(`email:${email.trim().toLowerCase()}`) || '';
+      }
+      if (company && partnerPhoneLookup.has(`co:${company.trim().toLowerCase()}`)) {
+        return partnerPhoneLookup.get(`co:${company.trim().toLowerCase()}`) || '';
+      }
+      if (name && partnerPhoneLookup.has(`name:${name.trim().toLowerCase()}`)) {
+        return partnerPhoneLookup.get(`name:${name.trim().toLowerCase()}`) || '';
+      }
+      return '';
+    },
+    [partnerPhoneLookup]
+  );
+
+  useEffect(() => {
+    const match = services.find((s) => s.id === selectedServiceId) || services[0];
+    if (match) {
+      setServiceDraft({
+        titleAr: match.titleAr || '',
+        titleEn: match.titleEn || '',
+        overviewAr: match.overviewAr || '',
+        overviewEn: match.overviewEn || '',
+        scopeAr: match.scopeAr || '',
+        scopeEn: match.scopeEn || '',
+      });
+    }
+  }, [selectedServiceId, services]);
+
+  const handleSelectSearchHit = (hit: GlobalSearchHit) => {
+    if (hit.requestId) {
+      setInboxSelectRequestId(hit.requestId);
+    }
+    setActiveTab(hit.targetTab);
+    setShowSearchModal(false);
+    setGlobalSearchQuery('');
+  };
+
+  const handleSaveServiceEditor = async () => {
+    const target = services.find((s) => s.id === selectedServiceId);
+    if (!target || !serviceDraft) return;
+    setSavingService(true);
+    try {
+      const res = await fetch(`/api/services/${encodeURIComponent(target.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ service: serviceDraft }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update service copy');
+      const nextServices = services.map((s) => (s.id === target.id && data.service ? data.service : s));
+      setServices(nextServices);
+      onServicesUpdated?.(nextServices);
+      showNotification(isAr ? 'تم تحديث بيانات الخدمة وحفظها في الموقع.' : 'Service landing content updated cleanly.');
+    } catch (err: any) {
+      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err?.message || 'Save failed'}`);
+    } finally {
+      setSavingService(false);
+    }
+  };
+
   const fetchAllData = useCallback(async () => {
     if (!token) return;
     const headers = getAuthHeaders();
@@ -264,7 +447,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         custRes,
         quotRes,
         invRes,
+        poRes,
+        catRes,
+        srvRes,
         msgRes,
+        phonebookRes,
+        lettersRes,
+        tasksRes,
+        shipmentsRes,
+        expensesRes,
+        vaultRes,
         setRes,
         cmsRes,
         storageRes,
@@ -275,7 +467,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         fetch('/api/customers', { headers }),
         fetch('/api/quotations', { headers }),
         fetch('/api/invoices', { headers }),
+        fetch('/api/purchase-orders', { headers }),
+        fetch('/api/catalog-items', { headers }),
+        fetch('/api/services', { headers }),
         fetch('/api/contact-messages', { headers }),
+        fetch('/api/phonebook', { headers }),
+        fetch('/api/letters', { headers }),
+        fetch('/api/tasks', { headers }),
+        fetch('/api/shipments', { headers }),
+        fetch('/api/expenses', { headers }),
+        fetch('/api/company-vault', { headers }),
         fetch('/api/settings', { headers }),
         fetch('/api/content', { headers }),
         fetch('/api/admin/storage-status', { headers }),
@@ -302,9 +503,45 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         const d = await invRes.json();
         setInvoices(d.invoices || []);
       }
+      if (poRes.ok) {
+        const d = await poRes.json();
+        setPurchaseOrders(d.purchaseOrders || []);
+      }
+      if (catRes.ok) {
+        const d = await catRes.json();
+        setCatalogItems(d.items || []);
+      }
+      if (srvRes.ok) {
+        const d = await srvRes.json();
+        if (Array.isArray(d.services) && d.services.length > 0) setServices(d.services);
+      }
       if (msgRes.ok) {
         const d = await msgRes.json();
         setContactMessages(d.messages || []);
+      }
+      if (phonebookRes.ok) {
+        const d = await phonebookRes.json();
+        setPhonebookContacts(d.contacts || []);
+      }
+      if (lettersRes.ok) {
+        const d = await lettersRes.json();
+        setOfficialLetters(d.letters || []);
+      }
+      if (tasksRes.ok) {
+        const d = await tasksRes.json();
+        setOfficeTasks(d.tasks || []);
+      }
+      if (shipmentsRes.ok) {
+        const d = await shipmentsRes.json();
+        setShipments(d.shipments || []);
+      }
+      if (expensesRes.ok) {
+        const d = await expensesRes.json();
+        setExpenses(d.expenses || []);
+      }
+      if (vaultRes.ok) {
+        const d = await vaultRes.json();
+        setCompanyVault(d.documents || []);
       }
       if (setRes.ok) {
         const d = await setRes.json();
@@ -365,48 +602,90 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     setShowCreateQuoteModal(true);
   };
 
-  const handleUpdateSupplierStatus = async (supplierId: string, status: string, reviewNotes: string) => {
-    try {
-      const res = await fetch(`/api/suppliers/${supplierId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({ status, reviewNotes, isRead: true }),
-      });
-      if (res.ok) {
-        showNotification(isAr ? 'تم تحديث حالة اعتماد المورد بنجاح.' : 'Supplier status updated.');
-        setSelectedSupplier(null);
-        fetchAllData();
-      } else {
-        const err = await res.json().catch(() => ({}));
-        showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.error || 'Update failed'}`);
-      }
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
-  };
-
   const handleSaveSettings = async () => {
     if (!settings) return;
     try {
+      const payload: Record<string, unknown> = { ...settings };
+      if (telegramNewToken.trim()) {
+        payload.telegramBotToken = telegramNewToken.trim();
+      }
+      if (clearTelegramToken) {
+        payload.clearTelegramToken = true;
+      }
+
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           ...getAuthHeaders(),
         },
-        body: JSON.stringify({ settings }),
+        body: JSON.stringify({ settings: payload }),
       });
       if (res.ok) {
-        showNotification(isAr ? 'تم حفظ إعدادات الشركة بنجاح.' : 'Company settings saved successfully.');
+        const data = await res.json();
+        if (data.settings) setSettings(data.settings);
+        setTelegramNewToken('');
+        setClearTelegramToken(false);
+        showNotification(isAr ? 'تم حفظ إعدادات الشركة والتنبيهات بنجاح.' : 'Company & alerts settings saved.');
       } else {
         const err = await res.json().catch(() => ({}));
         showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.error || 'Settings save failed'}`);
       }
     } catch (err: any) {
       showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
+    }
+  };
+
+  const handleTestTelegram = async () => {
+    setTestingTelegram(true);
+    try {
+      const res = await fetch('/api/admin/test-telegram', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Telegram test failed');
+      showNotification(isAr ? 'تم إرسال إشعار اختباري إلى تيليجرام بنجاح.' : 'Test Telegram alert sent.');
+    } catch (err: any) {
+      showNotification(`${isAr ? 'تنبيه:' : 'Alert:'} ${err?.message || 'Telegram test failed'}`);
+    } finally {
+      setTestingTelegram(false);
+    }
+  };
+
+  const handleSaveLineItemToCatalog = async (item: {
+    description: string;
+    unit: string;
+    unitPrice: number;
+  }) => {
+    if (!item.description.trim()) return;
+    try {
+      const res = await fetch('/api/catalog-items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({
+          title: item.description.trim(),
+          unit: item.unit || 'Units',
+          defaultUnitPrice: item.unitPrice || 0,
+          currency: newQuoteCurrency,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.item) {
+        setCatalogItems((prev) => [data.item, ...prev]);
+        showNotification(isAr ? 'تم حفظ البند في مكتبة الأسعار الجاهزة.' : 'Item saved to Catalog Presets.');
+      }
+    } catch {
+      // Ignore silent catalog error
+    }
+  };
+
+  const handleDeleteCatalogItem = async (itemId: string) => {
+    try {
+      await fetch(`/api/catalog-items/${itemId}`, { method: 'DELETE', headers: getAuthHeaders() });
+      setCatalogItems((prev) => prev.filter((c) => c.id !== itemId));
+    } catch {
+      // Ignore
     }
   };
 
@@ -518,6 +797,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         },
         body: JSON.stringify({
           quotationId: qt.id,
+          requestId: qt.requestId || null,
           customerId: qt.customerId || null,
           recipientName: qt.recipientName,
           recipientEmail: qt.recipientEmail,
@@ -606,35 +886,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
     }
   };
 
-  const handleUpdateInvoice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingInvoice) return;
-    try {
-      const res = await fetch(`/api/invoices/${editingInvoice.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({
-          status: editInvStatus,
-          amountPaid: editInvAmountPaid,
-          paymentReference: editInvPaymentRef,
-          notes: editInvNotes,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Invoice update failed');
-      setEditingInvoice(null);
-      showNotification(
-        isAr ? `تم تحديث حالة السداد للفاتورة ${data.invoice.invoiceNumber}.` : 'Invoice payment status updated.'
-      );
-      fetchAllData();
-    } catch (err: any) {
-      showNotification(`${isAr ? 'خطأ:' : 'Error:'} ${err.message}`);
-    }
-  };
-
   const handleExportFullBackup = () => {
     downloadJsonFile(`flowlines-backup-${new Date().toISOString().split('T')[0]}.json`, {
       exportedAt: new Date().toISOString(),
@@ -643,8 +894,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       customers,
       suppliers,
       quotations,
+      purchaseOrders,
       invoices,
+      catalogItems,
       contactMessages,
+      phonebookContacts,
+      officialLetters,
+      officeTasks,
+      shipments,
+      expenses,
+      companyVault,
       settings,
       cmsContent,
     });
@@ -937,6 +1196,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       {printableQuote && (
         <PrintableQuotation
           quotation={printableQuote}
+          settings={settings}
           lang={adminLang}
           onClose={() => setPrintableQuote(null)}
         />
@@ -946,38 +1206,68 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
       {printableInvoice && (
         <PrintableInvoice
           invoice={printableInvoice}
+          settings={settings}
           lang={adminLang}
           onClose={() => setPrintableInvoice(null)}
         />
       )}
 
-      {/* Top Admin Header */}
-      <header className="bg-[#17283D] text-white border-b border-[#243A56] px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
+      {/* Printable Purchase Order Modal */}
+      {printablePo && (
+        <PrintablePurchaseOrder
+          purchaseOrder={printablePo}
+          settings={settings}
+          lang={adminLang}
+          onClose={() => setPrintablePo(null)}
+        />
+      )}
+
+      {/* Executive Top Admin Header */}
+      <header className="no-print sticky top-0 z-30 h-14 bg-[#08183A] text-white border-b border-white/10 px-3 sm:px-6 flex items-center justify-between gap-2 shadow-sm">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            aria-label={isAr ? 'فتح القائمة' : 'Open menu'}
+            className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/10 text-white cursor-pointer shrink-0"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          <div className="w-8 h-8 rounded-md bg-white p-0.5 flex items-center justify-center shrink-0">
             <img
               src="/assets/aistudio/20261210_100622______6a343978.png"
               alt="FLOW LINES"
               className="w-full h-full object-contain"
             />
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight">
-              {isAr ? 'لوحة التشغيل والتحكم — فلو لاينز' : 'FLOW LINES Operations Workspace'}
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-bold tracking-tight truncate">
+              {isAr ? 'فلو لاينز — الإدارة' : 'FLOW LINES Ops'}
             </h1>
-            <p className="text-[11px] text-gray-300">
+            <p className="hidden sm:block text-[10px] text-slate-300 truncate">
               {isAr
-                ? 'صندوق الطلبات الداخلي وعروض الأسعار وإدارة المنصة'
-                : 'Internal Requests Inbox, Quotations & Platform Control'}
+                ? 'منظومة التشغيل، العروض والفواتير، والمراسلات'
+                : 'Operations, Quotations, Invoices & Outbox'}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 text-xs shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowSearchModal(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[38px] rounded-lg bg-[#10254B] hover:bg-[#163161] border border-white/15 text-slate-100 font-medium transition-colors cursor-pointer whitespace-nowrap"
+            title={isAr ? 'بحث شامل (الطلبات، العملاء، الفواتير...)' : 'Global Search'}
+          >
+            <Search className="w-3.5 h-3.5 text-[#00A4E4] shrink-0" />
+            <span className="hidden sm:inline">{isAr ? 'بحث شامل...' : 'Search...'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setAdminLang(isAr ? 'en' : 'ar')}
-            className="px-2.5 py-1.5 rounded-md bg-[#101C2C] hover:bg-[#101C2C]/80 border border-[#243A56] text-[#90CDF4] font-mono font-bold cursor-pointer"
+            className="px-2.5 min-h-[38px] rounded-lg bg-[#10254B] hover:bg-[#163161] border border-white/15 text-[#90CDF4] font-mono font-bold cursor-pointer whitespace-nowrap"
           >
             {isAr ? 'EN' : 'عربي'}
           </button>
@@ -985,14 +1275,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#149D96] hover:bg-[#0F7F7A] text-white font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[38px] rounded-lg bg-[#149D96] hover:bg-[#0F7F7A] text-white font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Globe className="w-3.5 h-3.5" />
-            <span>{isAr ? 'معاينة الموقع' : 'View Website'}</span>
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">{isAr ? 'معاينة الموقع' : 'Website'}</span>
           </button>
 
-          <div className="flex items-center gap-2 bg-[#101C2C] px-3 py-1.5 rounded-md border border-[#243A56]">
-            <span className="font-medium truncate max-w-[170px] sm:max-w-none">{user?.fullName || 'Saleem Alabsi'}</span>
+          <div className="hidden lg:flex items-center gap-2 bg-[#10254B] px-3 min-h-[38px] rounded-lg border border-white/15">
+            <span className="font-medium truncate max-w-[140px]">{user?.fullName || 'Saleem Alabsi'}</span>
           </div>
 
           <button
@@ -1001,7 +1291,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
               await logout();
               setActiveTab('inbox');
             }}
-            className="p-1.5 text-gray-300 hover:text-white rounded hover:bg-white/10 transition-colors cursor-pointer"
+            className="min-w-[38px] min-h-[38px] flex items-center justify-center text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
             title={isAr ? 'تسجيل الخروج' : 'Log Out'}
           >
             <LogOut className="w-4 h-4" />
@@ -1009,113 +1299,310 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         </div>
       </header>
 
+      {/* Slide-Over Mobile Drawer Navigation */}
+      {mobileDrawerOpen && (
+        <div className="no-print md:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white dark:bg-[#17283D] border-e border-[#E3E8ED] dark:border-[#243A56] shadow-2xl flex flex-col">
+            <div className="px-4 py-3.5 bg-[#08183A] text-white flex items-center justify-between border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded bg-white p-0.5 flex items-center justify-center">
+                  <img
+                    src="/assets/aistudio/20261210_100622______6a343978.png"
+                    alt="FLOW LINES"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-bold">{user?.fullName || 'Saleem Alabsi'}</div>
+                  <div className="text-[10px] text-sky-300">
+                    {isAr ? 'أقسام لوحة التشغيل' : 'Workspace Sections'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-white/10 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-5 text-xs">
+              {[
+                {
+                  title: isAr ? 'العمليات اليومية' : 'Daily Operations',
+                  items: [
+                    {
+                      id: 'inbox',
+                      icon: <Inbox className="w-4 h-4" />,
+                      label: isAr ? 'صندوق الطلبات والوارد' : 'Requests Inbox',
+                      count: unreadInboxCount > 0 ? unreadInboxCount : requests.length + suppliers.length + contactMessages.length,
+                      highlightUnread: unreadInboxCount > 0,
+                    },
+                    { id: 'overview', icon: <LayoutDashboard className="w-4 h-4" />, label: isAr ? 'نظرة عامة ومؤشرات' : 'Overview KPIs' },
+                    {
+                      id: 'operations',
+                      icon: <CheckSquare className="w-4 h-4" />,
+                      label: isAr ? 'المهام والشحنات' : 'Tasks & Shipments',
+                      count: officeTasks.filter((t) => !t.completed).length,
+                    },
+                  ],
+                },
+                {
+                  title: isAr ? 'الشركاء والمستندات' : 'Partners & Outbox',
+                  items: [
+                    { id: 'customers', icon: <Users className="w-4 h-4" />, label: isAr ? 'العملاء والجهات' : 'Customers & Orgs', count: customers.length },
+                    { id: 'suppliers', icon: <Building2 className="w-4 h-4" />, label: isAr ? 'سجل الموردين' : 'Suppliers', count: suppliers.length },
+                    { id: 'documents', icon: <ScrollText className="w-4 h-4" />, label: isAr ? 'المراسلات والخطابات' : 'Letters & Outbox', count: officialLetters.length },
+                    { id: 'phonebook', icon: <BookUser className="w-4 h-4" />, label: isAr ? 'دليل الهاتف الذكي' : 'Smart Phonebook', count: phonebookContacts.length },
+                  ],
+                },
+                {
+                  title: isAr ? 'المالية والمشتريات' : 'Finance & Procurement',
+                  items: [
+                    { id: 'quotations', icon: <FileCheck2 className="w-4 h-4" />, label: isAr ? 'عروض الأسعار' : 'Quotations', count: quotations.length },
+                    { id: 'purchaseOrders', icon: <ShoppingCart className="w-4 h-4" />, label: isAr ? 'أوامر الشراء' : 'Purchase Orders', count: purchaseOrders.length },
+                    { id: 'invoices', icon: <Receipt className="w-4 h-4" />, label: isAr ? 'الفواتير والتحصيل' : 'Invoices', count: invoices.length },
+                    { id: 'financeVault', icon: <Wallet className="w-4 h-4" />, label: isAr ? 'المصروفات والخزنة' : 'Expenses & Vault', count: expenses.length + companyVault.length },
+                  ],
+                },
+                {
+                  title: isAr ? 'الموقع والإعدادات' : 'Website & System',
+                  items: [
+                    { id: 'modules', icon: <Layers className="w-4 h-4" />, label: isAr ? 'تخصيص الصفحة الرئيسية' : 'Homepage Customizer', count: 12 },
+                    { id: 'cms', icon: <FileEdit className="w-4 h-4" />, label: isAr ? 'محتوى الموقع والخدمات' : 'Website & Services CMS' },
+                    { id: 'settings', icon: <SettingsIcon className="w-4 h-4" />, label: isAr ? 'الإعدادات وكلمة المرور' : 'Settings & Password' },
+                  ],
+                },
+              ].map((group) => (
+                <div key={group.title} className="space-y-1.5">
+                  <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-400">
+                    {group.title}
+                  </div>
+                  <div className="space-y-1">
+                    {group.items.map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(tab.id as any);
+                          setMobileDrawerOpen(false);
+                        }}
+                        className={`w-full min-h-[42px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer ${
+                          activeTab === tab.id
+                            ? 'bg-[#1351B4] text-white font-bold'
+                            : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 truncate">
+                          {tab.icon}
+                          <span className="truncate">{tab.label}</span>
+                        </span>
+                        {typeof tab.count === 'number' && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold tabular-nums ${
+                              (tab as any).highlightUnread && activeTab !== tab.id
+                                ? 'bg-[#E52521] text-white'
+                                : activeTab === tab.id
+                                ? 'bg-white/20 text-white'
+                                : 'bg-gray-100 dark:bg-[#101C2C] text-gray-600 dark:text-gray-300'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Main Workspace */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-8 py-4 sm:py-8 flex flex-col md:flex-row items-start gap-4 sm:gap-8">
-        {/* Sidebar */}
-        <aside className="w-full md:w-64 shrink-0 bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] p-2 sm:p-3 shadow-xs">
-          <nav className="flex md:flex-col overflow-x-auto md:overflow-x-visible gap-1.5 md:gap-1 text-xs font-medium pb-1 md:pb-0">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 md:pb-8 flex flex-col md:flex-row items-start gap-5">
+        {/* Desktop Grouped Sidebar (hidden on mobile; mobile uses Slide-Over Drawer + Fixed Bottom Dock) */}
+        <aside className="hidden md:block w-64 shrink-0 bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] p-3 shadow-xs sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
+          <nav className="space-y-5 text-xs font-medium">
             {[
               {
-                id: 'inbox',
-                icon: <Inbox className="w-4 h-4" />,
-                label: isAr ? 'صندوق الطلبات والوارد' : 'Requests Inbox',
-                count: unreadInboxCount > 0 ? unreadInboxCount : requests.length + suppliers.length + contactMessages.length,
-                highlightUnread: unreadInboxCount > 0,
+                title: isAr ? 'العمليات اليومية' : 'Daily Operations',
+                items: [
+                  {
+                    id: 'inbox',
+                    icon: <Inbox className="w-4 h-4" />,
+                    label: isAr ? 'صندوق الطلبات والوارد' : 'Requests Inbox',
+                    count: unreadInboxCount > 0 ? unreadInboxCount : requests.length + suppliers.length + contactMessages.length,
+                    highlightUnread: unreadInboxCount > 0,
+                  },
+                  { id: 'overview', icon: <LayoutDashboard className="w-4 h-4" />, label: isAr ? 'نظرة عامة ومؤشرات' : 'Overview' },
+                  {
+                    id: 'operations',
+                    icon: <CheckSquare className="w-4 h-4" />,
+                    label: isAr ? 'المهام والشحنات' : 'Tasks & Shipments',
+                    count: officeTasks.filter((t) => !t.completed).length,
+                  },
+                ],
               },
-              { id: 'overview', icon: <LayoutDashboard className="w-4 h-4" />, label: isAr ? 'نظرة عامة' : 'Overview' },
-              { id: 'customers', icon: <Users className="w-4 h-4" />, label: isAr ? 'العملاء والجهات' : 'Customers & Orgs', count: customers.length },
-              { id: 'suppliers', icon: <Building2 className="w-4 h-4" />, label: isAr ? 'سجل الموردين' : 'Suppliers', count: suppliers.length },
-              { id: 'quotations', icon: <FileCheck2 className="w-4 h-4" />, label: isAr ? 'عروض الأسعار' : 'Quotations', count: quotations.length },
-              { id: 'invoices', icon: <Receipt className="w-4 h-4" />, label: isAr ? 'الفواتير والتحصيل' : 'Invoices', count: invoices.length },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`shrink-0 md:w-full flex items-center justify-between gap-2 px-3 py-2 sm:py-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'bg-[#2877B8] text-white font-bold'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                </span>
-                {typeof tab.count === 'number' && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold ${
-                      tab.highlightUnread && activeTab !== tab.id
-                        ? 'bg-[#E52521] text-white'
-                        : activeTab === tab.id
-                        ? 'bg-white/20 text-white'
-                        : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              {
+                title: isAr ? 'الشركاء والمستندات' : 'Partners & Outbox',
+                items: [
+                  { id: 'customers', icon: <Users className="w-4 h-4" />, label: isAr ? 'العملاء والجهات' : 'Customers & Orgs', count: customers.length },
+                  { id: 'suppliers', icon: <Building2 className="w-4 h-4" />, label: isAr ? 'سجل الموردين' : 'Suppliers', count: suppliers.length },
+                  { id: 'documents', icon: <ScrollText className="w-4 h-4" />, label: isAr ? 'المراسلات والخطابات' : 'Letters & Outbox', count: officialLetters.length },
+                  { id: 'phonebook', icon: <BookUser className="w-4 h-4" />, label: isAr ? 'دليل الهاتف الذكي' : 'Smart Phonebook', count: phonebookContacts.length },
+                ],
+              },
+              {
+                title: isAr ? 'المالية والمشتريات' : 'Finance & Procurement',
+                items: [
+                  { id: 'quotations', icon: <FileCheck2 className="w-4 h-4" />, label: isAr ? 'عروض الأسعار' : 'Quotations', count: quotations.length },
+                  { id: 'purchaseOrders', icon: <ShoppingCart className="w-4 h-4" />, label: isAr ? 'أوامر الشراء' : 'Purchase Orders', count: purchaseOrders.length },
+                  { id: 'invoices', icon: <Receipt className="w-4 h-4" />, label: isAr ? 'الفواتير والتحصيل' : 'Invoices', count: invoices.length },
+                  { id: 'financeVault', icon: <Wallet className="w-4 h-4" />, label: isAr ? 'المصروفات وخزنة الشركة' : 'Expenses & Vault', count: expenses.length + companyVault.length },
+                ],
+              },
+              {
+                title: isAr ? 'الموقع والإعدادات' : 'Website & Settings',
+                items: [
+                  { id: 'modules', icon: <Layers className="w-4 h-4" />, label: isAr ? 'تخصيص الصفحة الرئيسية' : 'Homepage Customizer', count: 12 },
+                  { id: 'cms', icon: <FileEdit className="w-4 h-4" />, label: isAr ? 'محتوى الموقع والخدمات' : 'Website & Services CMS' },
+                  { id: 'settings', icon: <SettingsIcon className="w-4 h-4" />, label: isAr ? 'الإعدادات وكلمة المرور' : 'Settings & Password' },
+                ],
+              },
+            ].map((group) => (
+              <div key={group.title} className="space-y-1">
+                <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-400">
+                  {group.title}
+                </div>
+                {group.items.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg transition-colors cursor-pointer ${
+                      activeTab === tab.id
+                        ? tab.id === 'modules'
+                          ? 'bg-[#149D96] text-white font-bold shadow-xs'
+                          : 'bg-[#1351B4] text-white font-bold shadow-xs'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                     }`}
                   >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {tab.icon}
+                      <span className="truncate">{tab.label}</span>
+                    </span>
+                    {typeof tab.count === 'number' && (
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold tabular-nums ${
+                          (tab as any).highlightUnread && activeTab !== tab.id
+                            ? 'bg-[#E52521] text-white'
+                            : activeTab === tab.id
+                            ? 'bg-white/20 text-white'
+                            : 'bg-gray-100 dark:bg-[#101C2C] text-gray-700 dark:text-gray-300'
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
             ))}
-
-            <div className="hidden md:block pt-2 border-t border-gray-200 dark:border-gray-800" />
-
-            <button
-              onClick={() => setActiveTab('modules')}
-              className={`shrink-0 md:w-full flex items-center justify-between gap-2 px-3 py-2 sm:py-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'modules'
-                  ? 'bg-[#149D96] text-white font-bold shadow-xs'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Layers className="w-4 h-4" />
-                <span className="font-semibold">
-                  {isAr ? 'تخصيص الصفحة الرئيسية' : 'Homepage Customizer'}
-                </span>
-              </span>
-              <span
-                className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${
-                  activeTab === 'modules'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[#149D96]/15 text-[#149D96] dark:text-[#5eead4]'
-                }`}
-              >
-                12
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('cms')}
-              className={`shrink-0 md:w-full flex items-center justify-between gap-2 px-3 py-2 sm:py-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'cms'
-                  ? 'bg-[#2877B8] text-white font-bold'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <FileEdit className="w-4 h-4" />
-                <span>{isAr ? 'محتوى الموقع' : 'Website CMS'}</span>
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('settings')}
-              className={`shrink-0 md:w-full flex items-center justify-between gap-2 px-3 py-2 sm:py-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'settings'
-                  ? 'bg-[#2877B8] text-white font-bold'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <SettingsIcon className="w-4 h-4" />
-                <span>{isAr ? 'الإعدادات وكلمة المرور' : 'Settings & Password'}</span>
-              </span>
-            </button>
           </nav>
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 w-full min-w-0 space-y-6">
+        <main className="flex-1 w-full min-w-0 space-y-5">
+          {/* Proactive Alerts Strip */}
+          {adminAlerts.length > 0 && (
+            <div className="rounded-xl bg-amber-50/95 dark:bg-amber-950/25 border border-amber-300 dark:border-amber-700/50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <div className="flex items-start sm:items-center gap-2 text-amber-900 dark:text-amber-200 font-bold">
+                <BellRing className="w-4 h-4 text-[#F57C00] shrink-0 mt-0.5 sm:mt-0" />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {adminAlerts.map((alert) => (
+                    <span key={alert.id}>
+                      {isAr ? alert.titleAr : alert.titleEn}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                {adminAlerts.map((alert) => (
+                  <button
+                    key={`btn-${alert.id}`}
+                    type="button"
+                    onClick={() => setActiveTab(alert.targetTab)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#08183A] hover:bg-[#1351B4] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    {isAr ? 'مراجعة' : 'Review'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Executive Quick-Actions Strip on Inbox & Overview */}
+          {(activeTab === 'inbox' || activeTab === 'overview') && (
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowCreateQuoteModal(true)}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-[#1351B4] hover:bg-[#0E3F91] text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isAr ? 'عرض سعر' : 'New Quote'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCreateInvoiceModal(true)}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#1351B4] text-[#101C2C] dark:text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Receipt className="w-3.5 h-3.5 text-[#1EB25A]" />
+                <span>{isAr ? '+ فاتورة' : '+ Invoice'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('purchaseOrders')}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#1351B4] text-[#101C2C] dark:text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingCart className="w-3.5 h-3.5 text-[#F57C00]" />
+                <span>{isAr ? 'أمر شراء' : 'Purchase Order'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('documents')}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#1351B4] text-[#101C2C] dark:text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <ScrollText className="w-3.5 h-3.5 text-[#149D96]" />
+                <span>{isAr ? 'إصدار خطاب' : 'Official Letter'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('operations')}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#1351B4] text-[#101C2C] dark:text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <CheckSquare className="w-3.5 h-3.5 text-[#2877B8]" />
+                <span>{isAr ? 'المهام والشحنات' : 'Tasks & Freight'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('financeVault')}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#1351B4] text-[#101C2C] dark:text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Wallet className="w-3.5 h-3.5 text-[#D99A3B]" />
+                <span>{isAr ? 'المصروفات والخزنة' : 'Vault & Expenses'}</span>
+              </button>
+            </div>
+          )}
+
           {/* TAB 1 (DEFAULT): UNIFIED INTERNAL REQUESTS INBOX */}
           {activeTab === 'inbox' && (
             <InternalInbox
@@ -1123,11 +1610,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
               requests={requests}
               suppliers={suppliers}
               contactMessages={contactMessages}
+              services={services}
+              quotations={quotations}
               loading={loading}
               getAuthHeaders={getAuthHeaders}
               onRefresh={fetchAllData}
               onDownloadAttachment={handleDownloadAttachment}
               onCreateQuotationFromRequest={handleOpenCreateQuoteFromRequest}
+              onCreatePurchaseOrderFromRequest={(prefill) => {
+                setPoPrefill(prefill);
+                setActiveTab('purchaseOrders');
+              }}
               onNotification={showNotification}
               initialSelectRequestId={inboxSelectRequestId}
               onClearInitialSelection={() => setInboxSelectRequestId(null)}
@@ -1137,6 +1630,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
           {/* TAB 2: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              {((stats?.overdueCount || 0) > 0 || (stats?.dueFollowUpsCount || 0) > 0) && (
+                <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/50 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-200 font-bold">
+                    <BellRing className="w-4 h-4 text-[#F57C00] shrink-0" />
+                    <span>
+                      {isAr
+                        ? `تنبيهات التشغيل: ${stats?.overdueCount || 0} طلبات متأخرة (+24 ساعة) · ${stats?.dueFollowUpsCount || 0} متابعات مستحقة اليوم`
+                        : `Attention Needed: ${stats?.overdueCount || 0} SLA overdue (+24h) · ${stats?.dueFollowUpsCount || 0} due follow-ups`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('inbox')}
+                    className="px-3 py-1.5 rounded-lg bg-[#101C2C] text-white font-semibold cursor-pointer"
+                  >
+                    {isAr ? 'مراجعة الصندوق الآن' : 'Review in Inbox'}
+                  </button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs">
                   <span className="text-xs text-gray-500 font-medium">
@@ -1146,43 +1659,79 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                     {stats?.totalRequests ?? requests.length}
                   </p>
                   <span className="text-[11px] text-gray-400 mt-1 block">
-                    {isAr ? 'مسجلة في صندوق الطلبات' : 'Stored in Requests Inbox'}
-                  </span>
-                </div>
-
-                <div className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs">
-                  <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
-                    {isAr ? 'غير مقروء في الصندوق' : 'Unread in Inbox'}
-                  </span>
-                  <p className="font-mono text-2xl font-bold text-[#2877B8] dark:text-[#63B3ED] mt-1">
-                    {unreadInboxCount}
-                  </p>
-                  <span className="text-[11px] text-gray-400 mt-1 block">
-                    {isAr ? 'طلبات ورسائل بانتظار الفتح' : 'Items awaiting review'}
+                    {isAr ? `${unreadInboxCount} غير مقروء في الصندوق` : `${unreadInboxCount} unread in inbox`}
                   </span>
                 </div>
 
                 <div className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs">
                   <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                    {isAr ? 'عروض الأسعار النشطة' : 'Active Quotations'}
+                    {isAr ? 'عروض الأسعار الصادرة' : 'Active Quotations'}
                   </span>
                   <p className="font-mono text-2xl font-bold text-[#D99A3B] mt-1">{quotations.length}</p>
                   <span className="text-[11px] text-gray-400 mt-1 block font-mono">
-                    {isAr ? 'الإجمالي:' : 'Total:'} ${(stats?.totalQuotedValue || 0).toLocaleString()}
+                    {isAr ? 'القيمة:' : 'Value:'} ${(stats?.totalQuotedValue || 0).toLocaleString()}
                   </span>
                 </div>
 
                 <div className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs">
-                  <span className="text-xs text-teal-600 dark:text-teal-400 font-medium">
-                    {isAr ? 'موردون قيد الاعتماد' : 'Suppliers Under Review'}
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                    {isAr ? 'المبالغ المحصلة من الفواتير' : 'Collected Invoice Revenue'}
                   </span>
-                  <p className="font-mono text-2xl font-bold text-[#149D96] mt-1">
-                    {suppliers.filter((s) => s.status === 'Pending Review' || s.status === 'Under Assessment').length}
+                  <p className="font-mono text-2xl font-bold text-[#1EB25A] mt-1">
+                    ${(stats?.totalCollected || 0).toLocaleString()}
                   </p>
-                  <span className="text-[11px] text-gray-400 mt-1 block">
-                    {isAr ? 'بانتظار مطابقة الوثائق' : 'Pending document verification'}
+                  <span className="text-[11px] text-gray-400 mt-1 block font-mono">
+                    {isAr ? 'من إجمالي مفوتر:' : 'Of billed:'} ${(stats?.totalInvoicedValue || 0).toLocaleString()}
                   </span>
                 </div>
+
+                <div className="p-5 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs">
+                  <span className="text-xs text-teal-600 dark:text-teal-400 font-medium flex items-center gap-1">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'صافي التدفق النقدي' : 'Net Office Cashflow'}</span>
+                  </span>
+                  <p className="font-mono text-2xl font-bold text-[#149D96] mt-1">
+                    ${(stats?.netCashflow ?? stats?.netProfit ?? 0).toLocaleString()}
+                  </p>
+                  <span className="text-[11px] text-gray-400 mt-1 block font-mono">
+                    {isAr
+                      ? `مصاريف تشغيل: $${(stats?.totalOperatingExpenses || 0).toLocaleString()} · شحنات نشطة: ${stats?.activeShipmentsCount ?? shipments.filter((s) => s.stage !== 'Delivered').length}`
+                      : `OpEx: $${(stats?.totalOperatingExpenses || 0).toLocaleString()} · Active Shipments: ${stats?.activeShipmentsCount ?? shipments.filter((s) => s.stage !== 'Delivered').length}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('operations')}
+                  className="p-4 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#2877B8] text-start transition-colors cursor-pointer"
+                >
+                  <span className="text-gray-500 block">{isAr ? 'مهام المكتب المفتوحة' : 'Open Office Tasks'}</span>
+                  <span className="font-mono text-lg font-bold text-[#101C2C] dark:text-white mt-0.5 block">
+                    {stats?.openTasksCount ?? officeTasks.filter((t) => !t.completed).length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('operations')}
+                  className="p-4 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#2877B8] text-start transition-colors cursor-pointer"
+                >
+                  <span className="text-gray-500 block">{isAr ? 'الشحنات قيد التتبع' : 'Live Shipments'}</span>
+                  <span className="font-mono text-lg font-bold text-[#2877B8] dark:text-[#63B3ED] mt-0.5 block">
+                    {stats?.activeShipmentsCount ?? shipments.filter((s) => s.stage !== 'Delivered').length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('documents')}
+                  className="p-4 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] hover:border-[#2877B8] text-start transition-colors cursor-pointer"
+                >
+                  <span className="text-gray-500 block">{isAr ? 'أرشيف الخطابات الرسمية' : 'Official Letters Archive'}</span>
+                  <span className="font-mono text-lg font-bold text-[#149D96] mt-0.5 block">
+                    {stats?.lettersCount ?? officialLetters.length}
+                  </span>
+                </button>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1257,143 +1806,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
             </div>
           )}
 
-          {/* TAB 3: CUSTOMERS & ORGS */}
+          {/* TAB 3: CUSTOMERS 360 DOSSIERS & STATEMENTS */}
           {activeTab === 'customers' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-base font-bold text-[#101C2C] dark:text-white">
-                  {isAr ? 'سجل العملاء والجهات المستفيدة' : 'Clients & Institutional Directory'}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadCsvFile(
-                      `flowlines-customers-${new Date().toISOString().split('T')[0]}.csv`,
-                      ['Entity', 'Type', 'Contact', 'Email', 'Phone', 'City', 'Country', 'Requisitions'],
-                      customers.map((c) => [
-                        c.companyName || c.contactName,
-                        c.organizationType,
-                        c.contactName,
-                        c.email,
-                        c.phone,
-                        c.city || '',
-                        c.country || '',
-                        c.requestCount || 1,
-                      ])
-                    )
-                  }
-                  className="px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] text-gray-700 dark:text-gray-200 hover:border-[#2877B8] flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#149D96]" />
-                  <span>{isAr ? 'تصدير CSV' : 'Export CSV'}</span>
-                </button>
-              </div>
-              <div className="bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
-                <table className={`w-full ${isAr ? 'text-right' : 'text-left'} text-xs`}>
-                  <thead className="bg-[#101C2C] text-white">
-                    <tr>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'الجهة / الشركة' : 'Entity / Company'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'التصنيف' : 'Type'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'جهة الاتصال' : 'Primary Contact'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'البريد والهاتف' : 'Email & Phone'}</th>
-                      <th className="py-3 px-4 font-semibold">{isAr ? 'الموقع' : 'Location'}</th>
-                      <th className="py-3 px-4 font-semibold text-center">{isAr ? 'عدد الطلبات' : 'Requisitions'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-                    {customers.map((cust) => (
-                      <tr key={cust.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                        <td className="py-3 px-4 font-bold text-gray-900 dark:text-white">
-                          {cust.companyName || cust.contactName}
-                        </td>
-                        <td className="py-3 px-4 uppercase text-[11px] font-semibold text-gray-500">
-                          {cust.organizationType}
-                        </td>
-                        <td className="py-3 px-4 font-medium text-gray-800 dark:text-gray-200">{cust.contactName}</td>
-                        <td className="py-3 px-4 text-gray-600 dark:text-gray-400">
-                          <div className="font-mono">{cust.email}</div>
-                          <div className="text-[11px] font-mono">{cust.phone}</div>
-                        </td>
-                        <td className="py-3 px-4 text-gray-600 dark:text-gray-400">
-                          {cust.city ? `${cust.city}, ` : ''}
-                          {cust.country || (isAr ? 'غير محدد' : 'N/A')}
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono font-bold text-[#2877B8] dark:text-[#63B3ED]">
-                          {cust.requestCount || 1}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CustomersDirectoryPanel
+              customers={customers}
+              requests={requests}
+              invoices={invoices}
+              settings={settings}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              notify={showNotification}
+              lang={adminLang}
+            />
           )}
 
-          {/* TAB 4: SUPPLIERS */}
+          {/* TAB 4: SUPPLIERS SCORECARDS & DIRECTORY */}
           {activeTab === 'suppliers' && (
-            <div className="bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
-              <table className={`w-full ${isAr ? 'text-right' : 'text-left'} text-xs`}>
-                <thead className="bg-[#101C2C] text-white">
-                  <tr>
-                    <th className="py-3 px-4 font-semibold">{isAr ? 'رمز المورد' : 'Supplier Code'}</th>
-                    <th className="py-3 px-4 font-semibold">{isAr ? 'اسم الشركة' : 'Company Name'}</th>
-                    <th className="py-3 px-4 font-semibold">{isAr ? 'مجالات التوريد' : 'Categories'}</th>
-                    <th className="py-3 px-4 font-semibold">{isAr ? 'الموقع' : 'Location'}</th>
-                    <th className="py-3 px-4 font-semibold">{isAr ? 'حالة التقييم' : 'Review Status'}</th>
-                    <th className="py-3 px-4 font-semibold text-end">{isAr ? 'إجراء' : 'Actions'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-                  {suppliers.map((sup) => (
-                    <tr key={sup.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                      <td className="py-3 px-4 font-mono font-bold text-[#D99A3B]">{sup.referenceNumber}</td>
-                      <td className="py-3 px-4">
-                        <span className="font-bold block text-gray-900 dark:text-white">{sup.companyName}</span>
-                        <span className="text-[11px] text-gray-500">
-                          {sup.contactName} • {sup.email}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1">
-                          {sup.businessCategories.slice(0, 2).map((cat, i) => (
-                            <span
-                              key={i}
-                              className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-[#101C2C] text-[10px] text-gray-600 dark:text-gray-300"
-                            >
-                              {cat.replace(/_/g, ' ')}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-gray-600 dark:text-gray-400">
-                        {sup.city}, {sup.country}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                            sup.status === 'Approved'
-                              ? 'bg-emerald-500/20 text-emerald-600'
-                              : sup.status === 'Under Assessment'
-                              ? 'bg-amber-500/20 text-amber-600'
-                              : 'bg-gray-200 dark:bg-gray-800 text-gray-600'
-                          }`}
-                        >
-                          {tStatus(SUPPLIER_STATUS_LABELS, sup.status)}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-end">
-                        <button
-                          onClick={() => setSelectedSupplier(sup)}
-                          className="px-3 py-1.5 bg-gray-800 hover:bg-black text-white dark:bg-[#2877B8] dark:hover:bg-[#1F649E] rounded text-xs font-semibold cursor-pointer"
-                        >
-                          {isAr ? 'مراجعة وتقييم' : 'Evaluate'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SupplierDirectoryPanel
+              isAr={isAr}
+              suppliers={suppliers}
+              services={services}
+              getAuthHeaders={getAuthHeaders}
+              onDownloadAttachment={handleDownloadAttachment}
+              onRefresh={fetchAllData}
+              onNotification={showNotification}
+            />
           )}
 
           {/* TAB 5: QUOTATIONS */}
@@ -1444,7 +1881,108 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
+              {/* Mobile Card Stack for Quotations */}
+              <div className="md:hidden space-y-3">
+                {quotations.map((qt) => {
+                  const partnerPhone = resolvePartnerPhone(qt.recipientEmail, qt.recipientName, qt.recipientCompany);
+                  const waUrl = buildDocumentWhatsAppUrl({
+                    phone: partnerPhone,
+                    docNumber: qt.quoteNumber,
+                    docKind: 'quotation',
+                    recipientName: qt.recipientName,
+                    amountFormatted: formatCurrency(qt.grandTotal, qt.currency),
+                    verifyUrl: buildDocumentVerificationUrl(qt.quoteNumber, settings?.websiteUrl || 'https://flowlines.pro'),
+                    isAr,
+                  });
+                  return (
+                    <div
+                      key={`mob-qt-${qt.id}`}
+                      className="p-4 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs space-y-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-mono font-bold text-sm text-[#1351B4] dark:text-[#63B3ED]">
+                            {qt.quoteNumber}
+                          </div>
+                          <div className="font-semibold text-gray-900 dark:text-white mt-0.5">
+                            {qt.recipientName}
+                            {qt.recipientCompany ? ` · ${qt.recipientCompany}` : ''}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700 shrink-0">
+                          {qt.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                        <div>
+                          <span className="text-[10px] text-gray-400 block">{isAr ? 'الإجمالي' : 'Grand Total'}</span>
+                          <span className="font-mono font-bold tabular-nums text-gray-900 dark:text-white">
+                            {formatCurrency(qt.grandTotal, qt.currency)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 block">{isAr ? 'صالح حتى' : 'Valid Until'}</span>
+                          <span className="font-mono text-gray-600 dark:text-gray-300 tabular-nums">{qt.validUntil}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 dark:border-white/10">
+                        {qt.status !== 'Sent' && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkQuotationSent(qt)}
+                            className="min-h-[36px] px-2.5 py-1.5 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <Send className="w-3 h-3" />
+                            <span>{isAr ? 'اعتماد' : 'Send'}</span>
+                          </button>
+                        )}
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[36px] px-2.5 py-1.5 bg-[#1EB25A] hover:bg-[#17944a] text-white rounded font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyQuoteSummary(qt)}
+                          className="min-h-[36px] px-2.5 py-1.5 bg-gray-100 dark:bg-[#101C2C] text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          {copiedQuoteId === qt.id ? (
+                            <Check className="w-3.5 h-3.5 text-[#1EB25A]" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5 text-[#149D96]" />
+                          )}
+                          <span>{isAr ? 'نسخ' : 'Copy'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleConvertQuoteToInvoice(qt)}
+                          className="min-h-[36px] px-2.5 py-1.5 bg-[#149D96]/15 text-[#149D96] dark:text-[#5EEAD4] rounded border border-[#149D96]/30 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <ArrowRightLeft className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'لفاتورة' : 'Invoice'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPrintableQuote(qt)}
+                          className="min-h-[36px] px-2.5 py-1.5 bg-gray-100 dark:bg-[#101C2C] text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Printer className="w-3.5 h-3.5 text-[#2877B8]" />
+                          <span>PDF</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table for Quotations */}
+              <div className="hidden md:block bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
                 <table className={`w-full ${isAr ? 'text-right' : 'text-left'} text-xs`}>
                   <thead className="bg-[#101C2C] text-white">
                     <tr>
@@ -1458,73 +1996,110 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-                    {quotations.map((qt) => (
-                      <tr key={qt.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                        <td className="py-3 px-4 font-mono font-bold text-[#2877B8] dark:text-[#63B3ED]">
-                          {qt.quoteNumber}
-                        </td>
-                        <td className="py-3 px-4 font-medium text-gray-900 dark:text-white">
-                          {qt.recipientName}
-                          {qt.recipientCompany && ` (${qt.recipientCompany})`}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-gray-500">
-                          {qt.requestId || (isAr ? 'عرض مباشر' : 'Direct')}
-                        </td>
-                        <td className="py-3 px-4 text-gray-600 dark:text-gray-400 font-mono">{qt.validUntil}</td>
-                        <td className="py-3 px-4 text-end font-mono font-bold text-gray-900 dark:text-white">
-                          {formatCurrency(qt.grandTotal, qt.currency)}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700">
-                            {qt.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-end">
-                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                            {qt.status !== 'Sent' && (
+                    {quotations.map((qt) => {
+                      const partnerPhone = resolvePartnerPhone(qt.recipientEmail, qt.recipientName, qt.recipientCompany);
+                      const waUrl = buildDocumentWhatsAppUrl({
+                        phone: partnerPhone,
+                        docNumber: qt.quoteNumber,
+                        docKind: 'quotation',
+                        recipientName: qt.recipientName,
+                        amountFormatted: formatCurrency(qt.grandTotal, qt.currency),
+                        verifyUrl: buildDocumentVerificationUrl(qt.quoteNumber, settings?.websiteUrl || 'https://flowlines.pro'),
+                        isAr,
+                      });
+                      return (
+                        <tr key={qt.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
+                          <td className="py-3 px-4 font-mono font-bold text-[#2877B8] dark:text-[#63B3ED]">
+                            {qt.quoteNumber}
+                          </td>
+                          <td className="py-3 px-4 font-medium text-gray-900 dark:text-white">
+                            {qt.recipientName}
+                            {qt.recipientCompany && ` (${qt.recipientCompany})`}
+                          </td>
+                          <td className="py-3 px-4 font-mono text-gray-500">
+                            {qt.requestId || (isAr ? 'عرض مباشر' : 'Direct')}
+                          </td>
+                          <td className="py-3 px-4 text-gray-600 dark:text-gray-400 font-mono tabular-nums">{qt.validUntil}</td>
+                          <td className="py-3 px-4 text-end font-mono font-bold text-gray-900 dark:text-white tabular-nums">
+                            {formatCurrency(qt.grandTotal, qt.currency)}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700">
+                              {qt.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-end">
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              {qt.status !== 'Sent' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkQuotationSent(qt)}
+                                  className="px-2.5 py-1 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Send className="w-3 h-3" />
+                                  <span>{isAr ? 'اعتماد وإرسال' : 'Mark Sent'}</span>
+                                </button>
+                              )}
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 bg-[#1EB25A] hover:bg-[#17944a] text-white rounded font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+                              </a>
                               <button
                                 type="button"
-                                onClick={() => handleMarkQuotationSent(qt)}
-                                className="px-2.5 py-1 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
+                                onClick={() => handleCopyQuoteSummary(qt)}
+                                className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                               >
-                                <Send className="w-3 h-3" />
-                                <span>{isAr ? 'اعتماد وإرسال' : 'Mark Sent'}</span>
+                                {copiedQuoteId === qt.id ? (
+                                  <Check className="w-3.5 h-3.5 text-[#1EB25A]" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5 text-[#149D96]" />
+                                )}
+                                <span>{isAr ? 'نسخ الملخص' : 'Copy Summary'}</span>
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleCopyQuoteSummary(qt)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer"
-                            >
-                              {copiedQuoteId === qt.id ? (
-                                <Check className="w-3.5 h-3.5 text-[#1EB25A]" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5 text-[#149D96]" />
-                              )}
-                              <span>{isAr ? 'نسخ الملخص' : 'Copy Summary'}</span>
-                            </button>
-                            <button
-                              onClick={() => handleConvertQuoteToInvoice(qt)}
-                              className="px-2.5 py-1 bg-[#149D96]/15 hover:bg-[#149D96]/25 text-[#149D96] dark:text-[#5EEAD4] rounded border border-[#149D96]/30 font-semibold flex items-center gap-1 cursor-pointer"
-                            >
-                              <ArrowRightLeft className="w-3.5 h-3.5" />
-                              <span>{isAr ? 'تحويل لفاتورة' : 'Invoice'}</span>
-                            </button>
-                            <button
-                              onClick={() => setPrintableQuote(qt)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Printer className="w-3.5 h-3.5 text-[#2877B8]" />
-                              <span>{isAr ? 'طباعة / PDF' : 'Print'}</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                              <button
+                                onClick={() => handleConvertQuoteToInvoice(qt)}
+                                className="px-2.5 py-1 bg-[#149D96]/15 hover:bg-[#149D96]/25 text-[#149D96] dark:text-[#5EEAD4] rounded border border-[#149D96]/30 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              >
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
+                                <span>{isAr ? 'تحويل لفاتورة' : 'Invoice'}</span>
+                              </button>
+                              <button
+                                onClick={() => setPrintableQuote(qt)}
+                                className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              >
+                                <Printer className="w-3.5 h-3.5 text-[#2877B8]" />
+                                <span>{isAr ? 'طباعة / PDF' : 'Print'}</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
+          )}
+
+          {/* TAB 5B: PURCHASE ORDERS (SUPPLIER POs) */}
+          {activeTab === 'purchaseOrders' && (
+            <PurchaseOrdersPanel
+              isAr={isAr}
+              purchaseOrders={purchaseOrders}
+              suppliers={suppliers}
+              settings={settings}
+              prefill={poPrefill}
+              onClearPrefill={() => setPoPrefill(null)}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              onNotification={showNotification}
+              onExportCsv={downloadCsvFile}
+            />
           )}
 
           {/* TAB 6: INVOICES */}
@@ -1577,7 +2152,91 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
+              {/* Mobile Card Stack for Invoices */}
+              <div className="md:hidden space-y-3">
+                {invoices.map((inv) => {
+                  const partnerPhone = resolvePartnerPhone(inv.recipientEmail, inv.recipientName, inv.recipientCompany);
+                  const waUrl = buildDocumentWhatsAppUrl({
+                    phone: partnerPhone,
+                    docNumber: inv.invoiceNumber,
+                    docKind: 'invoice',
+                    recipientName: inv.recipientName,
+                    amountFormatted: formatCurrency(inv.grandTotal, inv.currency),
+                    verifyUrl: buildDocumentVerificationUrl(inv.invoiceNumber, settings?.websiteUrl || 'https://flowlines.pro'),
+                    isAr,
+                  });
+                  return (
+                    <div
+                      key={`mob-inv-${inv.id}`}
+                      className="p-4 rounded-xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] shadow-xs space-y-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-mono font-bold text-sm text-gray-900 dark:text-white">
+                            {inv.invoiceNumber}
+                          </div>
+                          <div className="font-medium text-gray-700 dark:text-gray-200 mt-0.5">
+                            {inv.recipientName}
+                            {inv.recipientCompany ? ` · ${inv.recipientCompany}` : ''}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700 shrink-0">
+                          {tStatus(INVOICE_STATUS_LABELS, inv.status)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                        <div>
+                          <span className="text-[10px] text-gray-400 block">{isAr ? 'الإجمالي' : 'Amount'}</span>
+                          <span className="font-mono font-bold tabular-nums text-[#2877B8] dark:text-[#63B3ED]">
+                            {formatCurrency(inv.grandTotal, inv.currency)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 block">{isAr ? 'المدفوع' : 'Paid'}</span>
+                          <span className="font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                            {formatCurrency(inv.amountPaid || 0, inv.currency)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 block">{isAr ? 'الاستحقاق' : 'Due'}</span>
+                          <span className="font-mono text-gray-500 tabular-nums">{inv.dueDate}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 dark:border-white/10">
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[36px] px-2.5 py-1.5 bg-[#1EB25A] hover:bg-[#17944a] text-white rounded font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setPrintableInvoice(inv)}
+                          className="min-h-[36px] px-2.5 py-1.5 bg-gray-100 dark:bg-[#101C2C] text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Printer className="w-3.5 h-3.5 text-[#2877B8]" />
+                          <span>PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceLedgerTarget(inv)}
+                          className="min-h-[36px] px-3 py-1.5 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          {isAr ? 'الدفعات وسندات القبض' : 'Payments & Receipts'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table for Invoices */}
+              <div className="hidden md:block bg-white dark:bg-[#17283D] rounded-xl border border-[#E3E8ED] dark:border-[#243A56] overflow-x-auto shadow-xs">
                 <table className={`w-full ${isAr ? 'text-right' : 'text-left'} text-xs`}>
                   <thead className="bg-[#101C2C] text-white">
                     <tr>
@@ -1591,56 +2250,131 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-                    {invoices.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                        <td className="py-3 px-4 font-mono font-bold text-gray-900 dark:text-white">
-                          {inv.invoiceNumber}
-                        </td>
-                        <td className="py-3 px-4 font-medium">
-                          {inv.recipientName} {inv.recipientCompany && `• ${inv.recipientCompany}`}
-                        </td>
-                        <td className="py-3 px-4 text-gray-500 font-mono">{inv.dueDate}</td>
-                        <td className="py-3 px-4 text-end font-mono font-bold text-[#2877B8] dark:text-[#63B3ED]">
-                          {formatCurrency(inv.grandTotal, inv.currency)}
-                        </td>
-                        <td className="py-3 px-4 text-end font-mono text-emerald-600 dark:text-emerald-400">
-                          {formatCurrency(inv.amountPaid || 0, inv.currency)}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700">
-                            {tStatus(INVOICE_STATUS_LABELS, inv.status)}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-end">
-                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={() => setPrintableInvoice(inv)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Printer className="w-3.5 h-3.5 text-[#2877B8]" />
-                              <span>{isAr ? 'طباعة / PDF' : 'Print'}</span>
-                            </button>
-                            <button
-                              onClick={() => {
-                                setEditingInvoice(inv);
-                                setEditInvStatus(inv.status);
-                                setEditInvAmountPaid(inv.amountPaid || 0);
-                                setEditInvPaymentRef(inv.paymentReference || '');
-                                setEditInvNotes(inv.notes || '');
-                              }}
-                              className="px-2.5 py-1 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded text-xs font-semibold cursor-pointer"
-                            >
-                              {isAr ? 'تسجيل دفعة' : 'Update Payment'}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                    {invoices.map((inv) => {
+                      const partnerPhone = resolvePartnerPhone(inv.recipientEmail, inv.recipientName, inv.recipientCompany);
+                      const waUrl = buildDocumentWhatsAppUrl({
+                        phone: partnerPhone,
+                        docNumber: inv.invoiceNumber,
+                        docKind: 'invoice',
+                        recipientName: inv.recipientName,
+                        amountFormatted: formatCurrency(inv.grandTotal, inv.currency),
+                        verifyUrl: buildDocumentVerificationUrl(inv.invoiceNumber, settings?.websiteUrl || 'https://flowlines.pro'),
+                        isAr,
+                      });
+                      return (
+                        <tr key={inv.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
+                          <td className="py-3 px-4 font-mono font-bold text-gray-900 dark:text-white">
+                            {inv.invoiceNumber}
+                          </td>
+                          <td className="py-3 px-4 font-medium">
+                            {inv.recipientName} {inv.recipientCompany && `• ${inv.recipientCompany}`}
+                          </td>
+                          <td className="py-3 px-4 text-gray-500 font-mono tabular-nums">{inv.dueDate}</td>
+                          <td className="py-3 px-4 text-end font-mono font-bold text-[#2877B8] dark:text-[#63B3ED] tabular-nums">
+                            {formatCurrency(inv.grandTotal, inv.currency)}
+                          </td>
+                          <td className="py-3 px-4 text-end font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            {formatCurrency(inv.amountPaid || 0, inv.currency)}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 dark:bg-[#101C2C] text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700">
+                              {tStatus(INVOICE_STATUS_LABELS, inv.status)}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-end">
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 bg-[#1EB25A] hover:bg-[#17944a] text-white rounded font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => setPrintableInvoice(inv)}
+                                className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#101C2C] dark:hover:bg-gray-800 text-[#17212B] dark:text-white rounded border border-gray-300 dark:border-gray-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              >
+                                <Printer className="w-3.5 h-3.5 text-[#2877B8]" />
+                                <span>{isAr ? 'طباعة / PDF' : 'Print'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setInvoiceLedgerTarget(inv)}
+                                className="px-2.5 py-1 bg-[#2877B8] hover:bg-[#1F649E] text-white rounded text-xs font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                {isAr ? 'الدفعات وسندات القبض' : 'Payments & Receipts'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
+          )}
+
+          {/* TAB 6B: OFFICIAL LETTERS & UNIFIED OUTBOX REGISTRY */}
+          {activeTab === 'documents' && (
+            <DocumentsCenterPanel
+              letters={officialLetters}
+              quotations={quotations}
+              purchaseOrders={purchaseOrders}
+              invoices={invoices}
+              settings={settings}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              onPrintQuotation={setPrintableQuote}
+              onPrintPurchaseOrder={setPrintablePo}
+              onPrintInvoice={setPrintableInvoice}
+              notify={showNotification}
+              lang={adminLang}
+            />
+          )}
+
+          {/* TAB 6C: DAILY OFFICE TASKS & LOGISTICS SHIPMENT TRACKER */}
+          {activeTab === 'operations' && (
+            <OperationsDeskPanel
+              tasks={officeTasks}
+              shipments={shipments}
+              requests={requests}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              notify={showNotification}
+              lang={adminLang}
+            />
+          )}
+
+          {/* TAB 6D: UNIFIED SMART OFFICE PHONEBOOK */}
+          {activeTab === 'phonebook' && (
+            <PhonebookPanel
+              contacts={phonebookContacts}
+              customers={customers}
+              suppliers={suppliers}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              notify={showNotification}
+              lang={adminLang}
+            />
+          )}
+
+          {/* TAB 6E: OPERATING EXPENSES CASHBOOK & COMPANY LEGAL VAULT */}
+          {activeTab === 'financeVault' && (
+            <FinanceVaultPanel
+              expenses={expenses}
+              companyVault={companyVault}
+              totalCollected={stats?.totalCollected ?? 0}
+              totalDealCosts={stats?.totalDealCosts ?? 0}
+              settings={settings}
+              getAuthHeaders={getAuthHeaders}
+              onRefresh={fetchAllData}
+              notify={showNotification}
+              lang={adminLang}
+            />
           )}
 
           {/* TAB 7: HOMEPAGE 12-MODULE CUSTOMIZER */}
@@ -1745,12 +2479,158 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                   />
                 </div>
               </div>
+
+              {/* 12 Services Landing Pages Content Editor */}
+              {serviceDraft && (
+                <div className="pt-6 border-t border-[#E3E8ED] dark:border-[#243A56] space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-bold text-[#101C2C] dark:text-white flex items-center gap-2">
+                        <Edit3 className="w-4 h-4 text-[#149D96]" />
+                        <span>{isAr ? 'الخدمات الـ 12 ومحتوى صفحات الهبوط التسويقية' : '12 Services Marketing & Landing Copy Editor'}</span>
+                      </h4>
+                      <p className="text-gray-500 mt-0.5">
+                        {isAr
+                          ? 'اختر أي خدمة لتعديل عنوانها ووصفها التسويقي ونطاق عملها الظاهر في صفحة الهبوط الخاصة بها.'
+                          : 'Pick any division to update its headline, marketing overview, and operational scope on its landing page.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`/?page=service&service=${encodeURIComponent(selectedServiceId)}`}
+                        className="px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] text-[#1351B4] dark:text-[#63B3ED] font-semibold inline-flex items-center gap-1.5 hover:border-[#1351B4] whitespace-nowrap"
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'معاينة صفحة الهبوط' : 'Open Landing Page'}</span>
+                      </a>
+                      <button
+                        type="button"
+                        disabled={savingService}
+                        onClick={handleSaveServiceEditor}
+                        className="px-4 py-2 bg-[#149D96] hover:bg-[#0F7F7A] text-white rounded font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>{savingService ? '...' : isAr ? 'حفظ بيانات الخدمة' : 'Save Service Copy'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                      {isAr ? 'اختر الخدمة المراد تحريرها:' : 'Select Service Division:'}
+                    </label>
+                    <select
+                      value={selectedServiceId}
+                      onChange={(e) => setSelectedServiceId(e.target.value)}
+                      className="w-full sm:w-96 px-3 py-2 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] font-semibold"
+                    >
+                      {services.map((srv) => (
+                        <option key={srv.id} value={srv.id}>
+                          {String(srv.displayOrder).padStart(2, '0')} ·{' '}
+                          {getServiceTitle(srv.id, isAr ? 'ar' : 'en', srv.titleEn, srv.titleAr)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'عنوان الخدمة (عربي)' : 'Service Title (Arabic)'}
+                      </label>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        value={serviceDraft.titleAr}
+                        onChange={(e) => setServiceDraft({ ...serviceDraft, titleAr: e.target.value })}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'عنوان الخدمة (إنجليزي)' : 'Service Title (English)'}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={serviceDraft.titleEn}
+                        onChange={(e) => setServiceDraft({ ...serviceDraft, titleEn: e.target.value })}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'الوصف التسويقي العام (عربي)' : 'Marketing Overview (Arabic)'}
+                      </label>
+                      <textarea
+                        rows={3}
+                        dir="rtl"
+                        value={serviceDraft.overviewAr}
+                        onChange={(e) => setServiceDraft({ ...serviceDraft, overviewAr: e.target.value })}
+                        className="w-full p-2.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'الوصف التسويقي العام (إنجليزي)' : 'Marketing Overview (English)'}
+                      </label>
+                      <textarea
+                        rows={3}
+                        dir="ltr"
+                        value={serviceDraft.overviewEn}
+                        onChange={(e) => setServiceDraft({ ...serviceDraft, overviewEn: e.target.value })}
+                        className="w-full p-2.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'نطاق التنفيذ والتوريد (عربي)' : 'Operational Scope (Arabic)'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        dir="rtl"
+                        value={serviceDraft.scopeAr}
+                        onChange={(e) => setServiceDraft({ ...serviceDraft, scopeAr: e.target.value })}
+                        className="w-full p-2.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'نطاق التنفيذ والتوريد (إنجليزي)' : 'Operational Scope (English)'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        dir="ltr"
+                        value={serviceDraft.scopeEn}
+                        onChange={(e) => setServiceDraft({ ...serviceDraft, scopeEn: e.target.value })}
+                        className="w-full p-2.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           {/* TAB 9: SETTINGS, CHANGE PASSWORD & SUPABASE PERSISTENCE */}
           {activeTab === 'settings' && (
             <div className="space-y-6 text-xs">
+              {/* 0. Install App on Mobile / Desktop (PWA) */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-[#101C2C] dark:text-white flex items-center gap-2">
+                    <Smartphone className="w-4 h-4 text-[#149D96]" />
+                    <span>{isAr ? 'تثبيت منظومة فلو لاينز كتطبيق (PWA)' : 'Install FLOW LINES App (Mobile & Desktop PWA)'}</span>
+                  </h3>
+                  <p className="text-gray-500">
+                    {isAr
+                      ? 'ثبّت المنصة على الشاشة الرئيسية لجوالك أو جهاز المكتب للفتح الفوري بملء الشاشة دون أي اشتراكات.'
+                      : 'Install the operations workspace onto your home screen or desktop for native-style full-screen launch.'}
+                  </p>
+                </div>
+                <PWAInstallButton isAr={isAr} />
+              </div>
+
               {/* 1. Change Password Card */}
               <div className="p-6 rounded-2xl bg-white dark:bg-[#17283D] border border-[#E3E8ED] dark:border-[#243A56] space-y-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E8ED] dark:border-[#243A56] pb-3">
@@ -2030,6 +2910,158 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                         className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
                       />
                     </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'نص الختم الرسمي للمستندات' : 'Official Seal Text (PDFs)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.officialSealText || ''}
+                        onChange={(e) => setSettings({ ...settings, officialSealText: e.target.value })}
+                        placeholder="FLOW LINES — ADEN HQ OFFICIAL SEAL"
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'بيانات الحساب البنكي للتحويل (تظهر في الفواتير)' : 'Bank Settlement Details (Printed on Invoices)'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={settings.bankDetails || ''}
+                        onChange={(e) => setSettings({ ...settings, bankDetails: e.target.value })}
+                        placeholder={isAr ? 'اسم البنك، رقم الحساب / IBAN، اسم المستفيد...' : 'Bank Name, IBAN / Account Number...'}
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'رقم السجل التجاري' : 'Commercial Registration (CR)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.commercialRegistration || ''}
+                        onChange={(e) => setSettings({ ...settings, commercialRegistration: e.target.value })}
+                        placeholder="CR-ADEN-2026-..."
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'الرقم الضريبي' : 'Tax Registration ID'}
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.taxId || ''}
+                        onChange={(e) => setSettings({ ...settings, taxId: e.target.value })}
+                        placeholder="TAX-YE-..."
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] font-mono"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {isAr ? 'الموقع الإلكتروني الرسمي (تظهر روابط QR عليه)' : 'Official Website URL (Used for Document QR Codes)'}
+                      </label>
+                      <input
+                        type="url"
+                        dir="ltr"
+                        value={settings.websiteUrl || ''}
+                        onChange={(e) => setSettings({ ...settings, websiteUrl: e.target.value })}
+                        placeholder="https://flowlines.pro"
+                        className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-[#F6F8FA] dark:bg-[#101C2C] font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Telegram Instant Notifications Card */}
+                  <div className="p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-bold text-[#101C2C] dark:text-white flex items-center gap-2">
+                          <BellRing className="w-4 h-4 text-[#2877B8]" />
+                          <span>{isAr ? 'إشعارات تيليجرام الفورية (Telegram Alerts)' : 'Instant Telegram Bot Alerts'}</span>
+                        </h4>
+                        <p className="text-[11px] text-gray-500 mt-0.5">
+                          {isAr
+                            ? 'استلم إشعاراً فورياً على جوالك فور وصول أي طلب توريد جديد أو تعميد عميل أو مرفق عبر الموقع.'
+                            : 'Receive instant mobile alerts whenever a new requisition, client approval, or upload arrives.'}
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-2 font-bold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(settings.telegramEnabled)}
+                          onChange={(e) => setSettings({ ...settings, telegramEnabled: e.target.checked })}
+                        />
+                        <span>{isAr ? 'تفعيل الإشعارات' : 'Enable Alerts'}</span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block mb-1 font-medium text-gray-700 dark:text-gray-300">
+                          {isAr ? 'معرّف المحادثة / القناة (Chat ID)' : 'Telegram Chat ID'}
+                        </label>
+                        <input
+                          type="text"
+                          value={settings.telegramChatId || ''}
+                          onChange={(e) => setSettings({ ...settings, telegramChatId: e.target.value })}
+                          placeholder="e.g. 123456789"
+                          className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block mb-1 font-medium text-gray-700 dark:text-gray-300">
+                          {isAr ? 'رمز البوت (Bot Token من @BotFather)' : 'Telegram Bot Token'}
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="password"
+                            value={telegramNewToken}
+                            onChange={(e) => {
+                              setTelegramNewToken(e.target.value);
+                              setClearTelegramToken(false);
+                            }}
+                            placeholder={
+                              settings.telegramBotTokenConfigured && !clearTelegramToken
+                                ? isAr
+                                  ? 'محفوظ حالياً — اكتب رمزاً جديداً للتغيير'
+                                  : 'Configured — enter new token to replace'
+                                : '123456:ABC-DEF...'
+                            }
+                            className="flex-1 px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] font-mono"
+                          />
+                          {settings.telegramBotTokenConfigured && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setClearTelegramToken((p) => !p);
+                                setTelegramNewToken('');
+                              }}
+                              className="px-2.5 py-1.5 rounded border border-red-300 text-red-600 font-semibold cursor-pointer"
+                            >
+                              {clearTelegramToken ? (isAr ? 'تراجع' : 'Undo') : isAr ? 'مسح الرمز' : 'Clear'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="text-[11px] text-gray-500">
+                        {isAr
+                          ? 'ملاحظة: اضغط "حفظ الإعدادات" أعلاه أولاً قبل الضغط على اختبار الإشعار.'
+                          : 'Note: Click Save Settings above before sending a test alert.'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={testingTelegram}
+                        onClick={handleTestTelegram}
+                        className="px-3.5 py-1.5 rounded bg-[#149D96] hover:bg-[#0F7F7A] text-white font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {testingTelegram ? '...' : isAr ? 'اختبار إرسال إشعار تيليجرام' : 'Send Test Telegram Alert'}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Live Launch & Data Backup Tools */}
@@ -2103,110 +3135,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         </main>
       </div>
 
-      {/* SUPPLIER EVALUATION MODAL */}
-      {selectedSupplier && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white dark:bg-[#17283D] text-[#17212B] dark:text-white rounded-xl shadow-2xl border border-[#E3E8ED] dark:border-[#243A56] p-6 sm:p-8 space-y-6 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E3E8ED] dark:border-[#243A56]">
-              <div>
-                <span className="font-mono text-sm font-bold text-[#D99A3B]">{selectedSupplier.referenceNumber}</span>
-                <h3 className="text-base font-bold">{selectedSupplier.companyName}</h3>
-              </div>
-              <button
-                onClick={() => setSelectedSupplier(null)}
-                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer"
-              >
-                <XCircle className="w-5 h-5 text-gray-500" />
-              </button>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <span className="text-gray-400 block text-[11px]">{isAr ? 'الممثل المسؤول' : 'Representative'}</span>
-                <span className="font-semibold">
-                  {selectedSupplier.contactName} ({selectedSupplier.email})
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-400 block text-[11px]">{isAr ? 'الدولة والمدينة' : 'Country & City'}</span>
-                <span className="font-semibold">
-                  {selectedSupplier.city}, {selectedSupplier.country}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-gray-50 dark:bg-[#101C2C]">
-              <span className="text-gray-400 block text-[11px] mb-1 font-bold">
-                {isAr ? 'ملخص القدرات التوريدية واللوجستية' : 'Capabilities Summary'}
-              </span>
-              <p className="leading-relaxed">{selectedSupplier.capabilitiesSummary}</p>
-            </div>
-
-            {Array.isArray(selectedSupplier.documents) && selectedSupplier.documents.length > 0 && (
-              <div className="space-y-2">
-                <span className="font-bold block text-[11px] text-gray-500">
-                  {isAr ? 'الوثائق والتراخيص المرفقة' : 'Submitted Compliance Documents'}
-                </span>
-                {selectedSupplier.documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between p-2.5 rounded bg-gray-50 dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56]"
-                  >
-                    <span className="truncate font-mono text-[11px]">{doc.fileName}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadAttachment(doc.id, doc.fileName, doc.downloadUrl)}
-                      className="px-2.5 py-1 rounded bg-[#2877B8] text-white font-semibold flex items-center gap-1 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{isAr ? 'تنزيل' : 'Download'}</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="space-y-3 pt-2">
-              <span className="font-bold block">{isAr ? 'قرار لجنة التقييم والاعتماد' : 'Evaluation Action'}</span>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() =>
-                    handleUpdateSupplierStatus(
-                      selectedSupplier.id,
-                      'Approved',
-                      'تم التحقق من السجل التجاري والقدرات التوريدية واعتماد المورد.'
-                    )
-                  }
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold cursor-pointer flex items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{isAr ? 'اعتماد المورد' : 'Approve Supplier'}</span>
-                </button>
-                <button
-                  onClick={() =>
-                    handleUpdateSupplierStatus(
-                      selectedSupplier.id,
-                      'Under Assessment',
-                      'قيد المراجعة الفنية ومطابقة المواصفات.'
-                    )
-                  }
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded font-semibold cursor-pointer"
-                >
-                  {isAr ? 'وضع قيد التقييم' : 'Under Assessment'}
-                </button>
-                <button
-                  onClick={() =>
-                    handleUpdateSupplierStatus(selectedSupplier.id, 'Rejected', 'لا يستوفي المعايير المعتمدة حالياً.')
-                  }
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold cursor-pointer"
-                >
-                  {isAr ? 'رفض الطلب' : 'Reject'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* CREATE QUOTATION MODAL */}
       {showCreateQuoteModal && (
@@ -2311,7 +3240,68 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                 </div>
               </div>
 
-              <div className="space-y-2 pt-2">
+              {/* Catalog Presets Quick Insert Bar */}
+              <div className="p-3 rounded-lg bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-[11px] text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                    <BookmarkPlus className="w-3.5 h-3.5 text-[#149D96]" />
+                    <span>{isAr ? 'مكتبة البنود والأسعار الجاهزة:' : 'Saved Catalog Item Presets:'}</span>
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <select
+                      value={selectedCatalogId}
+                      onChange={(e) => setSelectedCatalogId(e.target.value)}
+                      className="px-2.5 py-1.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] max-w-[260px]"
+                    >
+                      <option value="">{isAr ? 'اختر بنداً جاهزاً للإدراج...' : 'Pick saved catalog item...'}</option>
+                      {catalogItems.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.title} ({cat.defaultUnitPrice} {cat.currency}/{cat.unit})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedCatalogId}
+                      onClick={() => {
+                        const match = catalogItems.find((c) => c.id === selectedCatalogId);
+                        if (!match) return;
+                        const entry = {
+                          description: match.title,
+                          quantity: 1,
+                          unit: match.unit || 'Units',
+                          unitPrice: match.defaultUnitPrice || 0,
+                          discountPercent: 0,
+                        };
+                        if (newQuoteItems.length === 1 && !newQuoteItems[0].description.trim()) {
+                          setNewQuoteItems([entry]);
+                        } else {
+                          setNewQuoteItems([...newQuoteItems, entry]);
+                        }
+                        setSelectedCatalogId('');
+                      }}
+                      className="px-3 py-1.5 rounded bg-[#149D96] hover:bg-[#0F7F7A] text-white font-semibold cursor-pointer disabled:opacity-40"
+                    >
+                      {isAr ? '+ إدراج البند' : '+ Insert'}
+                    </button>
+                    {selectedCatalogId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleDeleteCatalogItem(selectedCatalogId);
+                          setSelectedCatalogId('');
+                        }}
+                        className="p-1.5 text-red-500 hover:text-red-700 cursor-pointer"
+                        title={isAr ? 'حذف من المكتبة' : 'Remove preset'}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-gray-800 dark:text-gray-200">
                     {isAr ? 'بنود عرض السعر' : 'Quotation Line Items'}
@@ -2375,22 +3365,30 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
                         className="w-full px-2 py-1.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1">
                       <input
                         type="number"
                         min="0"
                         max="100"
-                        placeholder={isAr ? 'خصم %' : 'Disc %'}
+                        placeholder="%"
                         value={item.discountPercent}
                         onChange={(e) => {
                           const updated = [...newQuoteItems];
                           updated[idx].discountPercent = Number(e.target.value);
                           setNewQuoteItems(updated);
                         }}
-                        className="w-full px-2 py-1.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
+                        className="w-full px-1.5 py-1.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
                       />
                     </div>
-                    <div className="col-span-1 text-center">
+                    <div className="col-span-2 flex items-center justify-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleSaveLineItemToCatalog(item)}
+                        title={isAr ? 'حفظ البند في المكتبة' : 'Save to Catalog'}
+                        className="p-1 text-[#149D96] hover:text-[#0F7F7A] cursor-pointer"
+                      >
+                        <BookmarkPlus className="w-4 h-4" />
+                      </button>
                       {newQuoteItems.length > 1 && (
                         <button
                           type="button"
@@ -2543,88 +3541,96 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onNavigateHome }) => {
         </div>
       )}
 
-      {/* UPDATE INVOICE PAYMENT MODAL */}
-      {editingInvoice && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#17283D] rounded-xl shadow-2xl border border-[#E3E8ED] dark:border-[#243A56] p-6 space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E3E8ED] dark:border-[#243A56]">
-              <div>
-                <span className="font-mono font-bold text-[#2877B8]">{editingInvoice.invoiceNumber}</span>
-                <h3 className="font-bold text-sm">{isAr ? 'تحديث السداد وحالة الفاتورة' : 'Update Payment Status'}</h3>
-              </div>
-              <button onClick={() => setEditingInvoice(null)} className="cursor-pointer text-gray-400">
-                ✕
+      {/* INVOICE INSTALLMENTS, RECEIPTS & DELIVERY NOTE MODAL */}
+      {invoiceLedgerTarget && (
+        <InvoicePaymentsModal
+          invoice={invoiceLedgerTarget}
+          settings={settings}
+          isAr={isAr}
+          getAuthHeaders={getAuthHeaders}
+          onClose={() => setInvoiceLedgerTarget(null)}
+          onUpdated={fetchAllData}
+          onNotification={showNotification}
+        />
+      )}
+
+      {/* GLOBAL EXECUTIVE SEARCH MODAL */}
+      {showSearchModal && (
+        <div className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-start justify-center p-4 pt-16 sm:pt-24">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#17283D] rounded-2xl border border-[#E3E8ED] dark:border-[#243A56] shadow-2xl overflow-hidden text-xs">
+            <div className="p-3.5 border-b border-[#E3E8ED] dark:border-[#243A56] flex items-center gap-2.5 bg-[#F6F8FA] dark:bg-[#101C2C]">
+              <Search className="w-4 h-4 text-[#1351B4] dark:text-[#00A4E4] shrink-0" />
+              <input
+                type="text"
+                autoFocus
+                value={globalSearchQuery}
+                onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                placeholder={
+                  isAr
+                    ? 'ابحث في الطلبات، العملاء، الموردين، عروض الأسعار، أوامر الشراء، الفواتير، الخطابات...'
+                    : 'Search requests, clients, suppliers, quotations, POs, invoices, letters...'
+                }
+                className="flex-1 bg-transparent text-sm text-[#101C2C] dark:text-white focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSearchModal(false);
+                  setGlobalSearchQuery('');
+                }}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-gray-200 dark:hover:bg-white/10 text-gray-500 dark:text-gray-300 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleUpdateInvoice} className="space-y-3">
-              <div>
-                <label className="block mb-1 font-medium">{isAr ? 'الحالة' : 'Status'}</label>
-                <select
-                  value={editInvStatus}
-                  onChange={(e) => setEditInvStatus(e.target.value)}
-                  className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#101C2C]"
-                >
-                  {Object.keys(INVOICE_STATUS_LABELS).map((k) => (
-                    <option key={k} value={k}>
-                      {tStatus(INVOICE_STATUS_LABELS, k)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block mb-1 font-medium">
-                  {isAr
-                    ? `المبلغ المحصل (من إجمالي ${formatCurrency(editingInvoice.grandTotal, editingInvoice.currency)})`
-                    : 'Amount Paid'}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={editInvAmountPaid}
-                  onChange={(e) => setEditInvAmountPaid(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#101C2C]"
-                />
-              </div>
-              <div>
-                <label className="block mb-1 font-medium">
-                  {isAr ? 'رقم الحوالة / المرجع البنكي' : 'Payment / Bank Reference'}
-                </label>
-                <input
-                  type="text"
-                  value={editInvPaymentRef}
-                  onChange={(e) => setEditInvPaymentRef(e.target.value)}
-                  className="w-full px-3 py-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#101C2C]"
-                />
-              </div>
-              <div>
-                <label className="block mb-1 font-medium">{isAr ? 'ملاحظات التحصيل' : 'Notes'}</label>
-                <textarea
-                  rows={2}
-                  value={editInvNotes}
-                  onChange={(e) => setEditInvNotes(e.target.value)}
-                  className="w-full p-2 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#101C2C]"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingInvoice(null)}
-                  className="px-4 py-2 text-gray-500 cursor-pointer"
-                >
-                  {isAr ? 'إلغاء' : 'Cancel'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#149D96] hover:bg-[#0F7F7A] text-white rounded font-semibold cursor-pointer"
-                >
-                  {isAr ? 'حفظ التحديث' : 'Save Update'}
-                </button>
-              </div>
-            </form>
+
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-gray-100 dark:divide-white/10">
+              {globalSearchQuery.trim().length < 2 ? (
+                <div className="p-8 text-center text-gray-500 dark:text-slate-400 space-y-1.5">
+                  <Sparkles className="w-6 h-6 text-[#149D96] mx-auto" />
+                  <p className="font-semibold text-gray-700 dark:text-gray-200">
+                    {isAr ? 'اكتب حرفين على الأقل للبحث الفوري عبر 7 سجلات' : 'Type at least 2 characters to search across 7 modules'}
+                  </p>
+                </div>
+              ) : globalSearchHits.length === 0 ? (
+                <div className="p-8 text-center text-gray-500 dark:text-slate-400">
+                  {isAr ? 'لا توجد نتائج مطابقة لبحثك.' : 'No matching records found.'}
+                </div>
+              ) : (
+                globalSearchHits.map((hit) => (
+                  <button
+                    key={hit.id}
+                    type="button"
+                    onClick={() => handleSelectSearchHit(hit)}
+                    className="w-full p-3.5 flex items-center justify-between gap-3 text-start hover:bg-gray-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-[#1351B4]/10 dark:bg-[#00A4E4]/15 text-[#1351B4] dark:text-[#63B3ED] text-[10px] font-bold">
+                          {isAr ? hit.kindLabelAr : hit.kindLabelEn}
+                        </span>
+                        <span className="font-mono font-bold text-gray-900 dark:text-white">{hit.code}</span>
+                      </div>
+                      <div className="font-semibold text-gray-800 dark:text-gray-100 truncate">{hit.title}</div>
+                      {hit.subtitle && <div className="text-[11px] text-gray-500 truncate">{hit.subtitle}</div>}
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-gray-400 shrink-0" />
+                  </button>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}
+
+      {/* MOBILE BOTTOM NAVIGATION DOCK */}
+      <AdminMobileDock
+        activeTab={activeTab}
+        unreadInboxCount={unreadInboxCount}
+        isAr={isAr}
+        onSelectTab={(tab) => setActiveTab(tab)}
+        onOpenDrawer={() => setMobileDrawerOpen(true)}
+      />
     </div>
   );
 };

@@ -31,9 +31,20 @@ test('parseNavigationParams extracts valid page, service, and reference numbers'
     }
   );
 
+  assert.deepEqual(
+    parseNavigationParams('?page=verify&doc=FL-QT-202611-7014'),
+    {
+      page: 'verify',
+      serviceId: undefined,
+      ref: undefined,
+      doc: 'FL-QT-202611-7014',
+    }
+  );
+
   // Unknown page safely falls back to home
   assert.equal(parseNavigationParams('?page=malicious_page').page, 'home');
   assert.equal(isValidAppPage('admin'), true);
+  assert.equal(isValidAppPage('verify'), true);
   assert.equal(isValidAppPage('unknown'), false);
 });
 
@@ -50,4 +61,17 @@ test('buildShareUrl produces clean canonical deep links', () => {
     buildShareUrl({ page: 'track', ref: 'FL-REQ-202611-1042' }, 'https://flowlines.pro/'),
     'https://flowlines.pro/?page=track&ref=FL-REQ-202611-1042'
   );
+  assert.equal(
+    buildShareUrl({ page: 'verify', doc: 'FL-QT-202611-7014' }, 'https://flowlines.pro/'),
+    'https://flowlines.pro/?page=verify&doc=FL-QT-202611-7014'
+  );
+  assert.equal(
+    buildShareUrl({ page: 'service', service: 'solar_energy' }, 'https://flowlines.pro/'),
+    'https://flowlines.pro/?page=service&service=solar_energy'
+  );
+  assert.deepEqual(parseNavigationParams('?page=service&service=land_transportation'), {
+    page: 'service',
+    serviceId: 'land_transportation',
+    ref: undefined,
+  });
 });

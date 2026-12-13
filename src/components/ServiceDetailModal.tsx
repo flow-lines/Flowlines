@@ -9,12 +9,14 @@ interface ServiceDetailModalProps {
   service: ServiceItem;
   onClose: () => void;
   onInquire: (serviceId: string) => void;
+  onOpenLanding?: (serviceId: string) => void;
 }
 
 export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
   service,
   onClose,
   onInquire,
+  onOpenLanding,
 }) => {
   const { language, isRtl, t } = useLanguage();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -109,14 +111,25 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#F7F9FC] dark:bg-[#101C2C] px-6 py-4 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#08183A] dark:hover:text-white cursor-pointer"
-          >
-            {t('cta.close')}
-          </button>
+        <div className="bg-[#F7F9FC] dark:bg-[#101C2C] px-6 py-4 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#08183A] dark:hover:text-white cursor-pointer"
+            >
+              {t('cta.close')}
+            </button>
+            {onOpenLanding && (
+              <button
+                type="button"
+                onClick={() => onOpenLanding(service.id)}
+                className="px-4 py-2 min-h-[40px] rounded-md text-xs font-bold border border-slate-300 dark:border-white/15 bg-white dark:bg-[#17283D] text-[#1351B4] dark:text-sky-300 cursor-pointer"
+              >
+                {language === 'ar' ? 'استعراض صفحة الخدمة والباقات' : 'Full Service Page'}
+              </button>
+            )}
+          </div>
 
           <button
             type="button"

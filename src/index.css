@@ -121,11 +121,30 @@
   }
 }
 
-/* Print Styles for Professional Quotations, Corporate Profile & Invoices */
+/* Print Styles for Professional Quotations, Official Letters & Invoices */
 @media print {
-  body {
+  html, body {
     background-color: #ffffff !important;
     color: #08183A !important;
+    height: auto !important;
+    overflow: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body:has(> .printable-overlay) > *:not(.printable-overlay) {
+    display: none !important;
+  }
+
+  .printable-overlay {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    backdrop-filter: none !important;
   }
 
   .no-print, nav, header, footer, .admin-sidebar, .toast-container, button:not(.printable-action) {
@@ -137,16 +156,26 @@
   }
 
   .printable-document {
+    position: static !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .printable-document .overflow-y-auto {
+    overflow: visible !important;
+    max-height: none !important;
   }
 
   @page {
-    margin: 1.5cm;
+    margin: 1.2cm;
     size: A4 portrait;
   }
 }

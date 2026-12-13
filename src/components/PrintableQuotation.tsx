@@ -1,16 +1,20 @@
 import React from 'react';
-import { QuotationRecord } from '../types';
+import { createPortal } from 'react-dom';
+import { QuotationRecord, CompanySettings } from '../types';
 import { formatCurrency } from '../utils/procurementLogic';
 import { Printer, X, ShieldCheck } from 'lucide-react';
+import { DocumentQrBadge } from './DocumentQrBadge';
 
 interface PrintableQuotationProps {
   quotation: QuotationRecord;
+  settings?: CompanySettings | null;
   onClose: () => void;
   lang?: 'ar' | 'en';
 }
 
 export const PrintableQuotation: React.FC<PrintableQuotationProps> = ({
   quotation,
+  settings,
   onClose,
   lang = 'ar',
 }) => {
@@ -20,10 +24,10 @@ export const PrintableQuotation: React.FC<PrintableQuotationProps> = ({
     window.print();
   };
 
-  return (
+  const modalContent = (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-hidden"
+      className="printable-overlay fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-hidden"
     >
       {/* Container */}
       <div className="relative w-full max-w-4xl max-h-[90vh] bg-white text-[#17212B] rounded-lg shadow-2xl border border-gray-200 overflow-hidden flex flex-col printable-document">
@@ -221,12 +225,20 @@ export const PrintableQuotation: React.FC<PrintableQuotationProps> = ({
             </div>
           </div>
 
-          {/* Signatures */}
-          <div className="grid grid-cols-2 gap-12 mt-14 pt-8 border-t border-gray-300 text-xs text-gray-600">
+          {/* Digital Verification QR */}
+          <div className="mt-8 flex justify-end">
+            <DocumentQrBadge docCode={quotation.quoteNumber} lang={lang} size={68} />
+          </div>
+
+          {/* Signatures & Official Seal */}
+          <div className="grid grid-cols-2 gap-12 mt-8 pt-8 border-t border-gray-300 text-xs text-gray-600 items-end">
             <div>
-              <p className="font-semibold text-gray-800 mb-8">
+              <p className="font-semibold text-gray-800 mb-5">
                 {isAr ? 'عن عمليات شركة فلو لاينز:' : 'For FLOW LINES Operations:'}
               </p>
+              <div className="inline-block border-2 border-dashed border-[#2877B8]/50 rounded-lg px-3 py-1.5 mb-4 text-[10px] font-bold text-[#101C2C]">
+                {settings?.officialSealText || 'FLOW LINES — ADEN HQ OFFICIAL SEAL'}
+              </div>
               <div className="border-b border-gray-400 w-52 mb-1"></div>
               <p className="text-[11px] font-bold text-gray-800">
                 {isAr ? 'سليم العبسي — المدير التنفيذي (CEO)' : 'Saleem Alabsi — Chief Executive Officer (CEO)'}
@@ -247,4 +259,6 @@ export const PrintableQuotation: React.FC<PrintableQuotationProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

@@ -4,8 +4,17 @@ import {
   SupplierRecord,
   ContactMessageRecord,
   RequestActivity,
+  ServiceItem,
+  QuotationRecord,
 } from '../../types';
-import { copyTextWithFallback } from '../../utils/shareUtils';
+import { copyTextWithFallback, buildShareUrl } from '../../utils/shareUtils';
+import {
+  isSlaOverdue,
+  isFollowUpDue,
+  buildClientWhatsAppUrl,
+} from '../../utils/operationsLogic';
+import { InboxDealWorkspace } from './InboxDealWorkspace';
+import { ManualRequestModal } from './ManualRequestModal';
 import {
   Inbox,
   Search,
@@ -35,6 +44,12 @@ import {
   Paperclip,
   Send,
   Layers,
+  Plus,
+  MessageCircle,
+  BellRing,
+  Eye,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
 
 export type InboxItemKind = 'request' | 'supplier' | 'message';
@@ -58,6 +73,9 @@ export interface UnifiedInboxItem {
   isRead: boolean;
   starred: boolean;
   archived: boolean;
+  slaOverdue: boolean;
+  followUpDue: boolean;
+  followUpAt?: string | null;
   attachmentsCount: number;
   createdAt: string;
   rawRequest?: ProcurementRequest;
@@ -70,11 +88,24 @@ interface InternalInboxProps {
   requests: ProcurementRequest[];
   suppliers: SupplierRecord[];
   contactMessages: ContactMessageRecord[];
+  services: ServiceItem[];
+  quotations: QuotationRecord[];
   loading: boolean;
   getAuthHeaders: () => Record<string, string>;
   onRefresh: () => Promise<void> | void;
   onDownloadAttachment: (attachmentId: string, fileName: string, downloadUrl?: string) => void;
   onCreateQuotationFromRequest: (req: ProcurementRequest) => void;
+  onCreatePurchaseOrderFromRequest: (prefill: {
+    requestId: string;
+    requestRef: string;
+    supplierId?: string | null;
+    supplierName: string;
+    supplierEmail?: string;
+    supplierPhone?: string;
+    currency: string;
+    description: string;
+    unitPrice: number;
+  }) => void;
   onNotification: (msg: string) => void;
   initialSelectRequestId?: string | null;
   onClearInitialSelection?: () => void;
@@ -157,11 +188,14 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
   requests,
   suppliers,
   contactMessages,
+  services,
+  quotations,
   loading,
   getAuthHeaders,
   onRefresh,
   onDownloadAttachment,
   onCreateQuotationFromRequest,
+  onCreatePurchaseOrderFromRequest,
   onNotification,
   initialSelectRequestId,
   onClearInitialSelection,
@@ -169,18 +203,29 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
   const isAr = adminLang === 'ar';
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
 
-  const [folder, setFolder] = useState<'all' | 'requests' | 'suppliers' | 'messages' | 'starred' | 'archived'>('all');
+  const [folder, setFolder] = useState<'all' | 'requests' | 'suppliers' | 'messages' | 'attention' | 'starred' | 'archived'>('all');
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showManualModal, setShowManualModal] = useState(false);
+
+  // Attachment inline preview state
+  const [previewAttachment, setPreviewAttachment] = useState<{
+    fileName: string;
+    fileType: string;
+    blobUrl: string;
+  } | null>(null);
+  const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null);
 
   // Reading pane workflow controls
   const [activityLog, setActivityLog] = useState<RequestActivity[]>([]);
   const [loadingActivity, setLoadingActivity] = useState(false);
   const [editStatus, setEditStatus] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editFollowUpAt, setEditFollowUpAt] = useState('');
+  const [editFollowUpNote, setEditFollowUpNote] = useState('');
   const [savingUpdate, setSavingUpdate] = useState(false);
 
   const items = useMemo<UnifiedInboxItem[]>(() => {
@@ -209,6 +254,9 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
         isRead: typeof r.isRead === 'boolean' ? r.isRead : r.status !== 'New',
         starred: Boolean(r.starred),
         archived: Boolean(r.archived),
+        slaOverdue: isSlaOverdue(r),
+        followUpDue: isFollowUpDue(r.followUpAt),
+        followUpAt: r.followUpAt || null,
         attachmentsCount: Array.isArray(r.attachments) ? r.attachments.length : 0,
         createdAt: r.createdAt,
         rawRequest: r,
@@ -234,6 +282,9 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
       isRead: typeof s.isRead === 'boolean' ? s.isRead : s.status !== 'Pending Review',
       starred: Boolean(s.starred),
       archived: Boolean(s.archived),
+      slaOverdue: false,
+      followUpDue: false,
+      followUpAt: null,
       attachmentsCount: Array.isArray(s.documents) ? s.documents.length : 0,
       createdAt: s.createdAt,
       rawSupplier: s,
@@ -258,6 +309,9 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
       isRead: typeof m.isRead === 'boolean' ? m.isRead : m.status !== 'new',
       starred: Boolean(m.starred),
       archived: Boolean(m.archived),
+      slaOverdue: false,
+      followUpDue: false,
+      followUpAt: null,
       attachmentsCount: 0,
       createdAt: m.createdAt,
       rawMessage: m,
@@ -279,6 +333,7 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
       unreadSuppliers: active.filter((i) => i.kind === 'supplier' && !i.isRead).length,
       messages: active.filter((i) => i.kind === 'message').length,
       unreadMessages: active.filter((i) => i.kind === 'message' && !i.isRead).length,
+      attention: active.filter((i) => i.slaOverdue || i.followUpDue).length,
       starred: active.filter((i) => i.starred).length,
       archived: items.filter((i) => i.archived).length,
     };
@@ -294,6 +349,7 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
         if (folder === 'requests' && item.kind !== 'request') return false;
         if (folder === 'suppliers' && item.kind !== 'supplier') return false;
         if (folder === 'messages' && item.kind !== 'message') return false;
+        if (folder === 'attention' && !item.slaOverdue && !item.followUpDue) return false;
         if (folder === 'starred' && !item.starred) return false;
       }
 
@@ -385,6 +441,8 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
           ? item.rawSupplier?.reviewNotes || ''
           : item.rawMessage?.internalNotes || ''
       );
+      setEditFollowUpAt(item.kind === 'request' ? item.rawRequest?.followUpAt || '' : '');
+      setEditFollowUpNote(item.kind === 'request' ? item.rawRequest?.followUpNote || '' : '');
 
       if (item.kind === 'request') {
         loadRequestActivity(item.id);
@@ -421,6 +479,8 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
         ? selectedItem.rawSupplier?.reviewNotes || ''
         : selectedItem.rawMessage?.internalNotes || ''
     );
+    setEditFollowUpAt(selectedItem.kind === 'request' ? selectedItem.rawRequest?.followUpAt || '' : '');
+    setEditFollowUpNote(selectedItem.kind === 'request' ? selectedItem.rawRequest?.followUpNote || '' : '');
   }, [selectedItem?.uid, selectedItem?.status]);
 
   const handleSaveItemWorkflow = async () => {
@@ -432,6 +492,8 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
           ? {
               status: editStatus !== selectedItem.status ? editStatus : undefined,
               internalNotes: editNotes,
+              followUpAt: editFollowUpAt || null,
+              followUpNote: editFollowUpNote,
               isRead: true,
             }
           : selectedItem.kind === 'supplier'
@@ -460,6 +522,35 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
     } finally {
       setSavingUpdate(false);
     }
+  };
+
+  const handlePreviewAttachment = async (attachmentId: string, fileName: string, fileType?: string, downloadUrl?: string) => {
+    setLoadingPreviewId(attachmentId);
+    try {
+      const targetUrl = downloadUrl ? `${downloadUrl}?inline=1` : `/api/uploads/${attachmentId}?inline=1`;
+      const res = await fetch(targetUrl, { headers: getAuthHeaders() });
+      if (!res.ok) {
+        throw new Error(isAr ? 'هذا المرفق تجريبي أو لم يعد متوفراً للمعاينة' : 'Attachment binary not available');
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      setPreviewAttachment({
+        fileName,
+        fileType: fileType || blob.type || 'application/octet-stream',
+        blobUrl,
+      });
+    } catch (err: any) {
+      onNotification(err?.message || 'Preview failed');
+    } finally {
+      setLoadingPreviewId(null);
+    }
+  };
+
+  const closePreviewAttachment = () => {
+    if (previewAttachment?.blobUrl) {
+      URL.revokeObjectURL(previewAttachment.blobUrl);
+    }
+    setPreviewAttachment(null);
   };
 
   const handleDeleteItem = async (item: UnifiedInboxItem) => {
@@ -538,6 +629,13 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
       icon: <MessageSquare className="w-3.5 h-3.5" />,
     },
     {
+      id: 'attention',
+      label: isAr ? 'متابعة / متأخر' : 'Follow-up / SLA',
+      count: counts.attention,
+      unread: counts.attention,
+      icon: <BellRing className="w-3.5 h-3.5" />,
+    },
+    {
       id: 'starred',
       label: isAr ? 'المميزة' : 'Starred',
       count: counts.starred,
@@ -574,7 +672,16 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[220px] sm:min-w-[260px]">
+            <button
+              type="button"
+              onClick={() => setShowManualModal(true)}
+              className="px-3 py-2 rounded-lg bg-[#149D96] hover:bg-[#0F7F7A] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isAr ? 'طلب يدوي' : 'Manual Request'}</span>
+            </button>
+
+            <div className="relative min-w-[200px] sm:min-w-[240px]">
               <Search className="w-4 h-4 text-slate-400 absolute top-2.5 start-3" />
               <input
                 type="text"
@@ -768,6 +875,22 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
                       <span>{item.referenceNumber}</span>
                       <span>·</span>
                       <span>{getStatusText(item.kind, item.status)}</span>
+                      {item.slaOverdue && (
+                        <>
+                          <span>·</span>
+                          <span className="text-[#F57C00] font-bold">
+                            {isAr ? 'تأخر الرد (+24س)' : 'SLA +24h'}
+                          </span>
+                        </>
+                      )}
+                      {item.followUpDue && (
+                        <>
+                          <span>·</span>
+                          <span className="text-[#E52521] font-bold">
+                            {isAr ? 'متابعة مستحقة' : 'Follow-up Due'}
+                          </span>
+                        </>
+                      )}
                       {item.attachmentsCount > 0 && (
                         <>
                           <span>·</span>
@@ -807,16 +930,16 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-[#E3E8ED] dark:divide-[#243A56]">
-              {/* Top Reading Action Toolbar */}
-              <div className="px-4 sm:px-6 py-3 bg-[#F6F8FA] dark:bg-[#101C2C] flex flex-wrap items-center justify-between gap-2">
+              {/* Top Reading Action Toolbar (Sticky on mobile portrait) */}
+              <div className="sticky top-0 z-10 px-4 sm:px-6 py-2.5 bg-[#F6F8FA]/95 dark:bg-[#101C2C]/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E8ED] dark:border-[#243A56]">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setSelectedUid(null)}
-                    className="lg:hidden px-2.5 py-1.5 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                    className="lg:hidden px-3 min-h-[40px] rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    <BackArrow className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'الصندوق' : 'Inbox'}</span>
+                    <BackArrow className="w-4 h-4" />
+                    <span>{isAr ? 'العودة للصندوق' : 'Back to Inbox'}</span>
                   </button>
 
                   <button
@@ -894,20 +1017,72 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
                   )}
                 </div>
 
-                {selectedItem.kind === 'request' && selectedItem.rawRequest && (
-                  <button
-                    type="button"
-                    onClick={() => onCreateQuotationFromRequest(selectedItem.rawRequest!)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#149D96] hover:bg-[#0F7F7A] text-white font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                  >
-                    <FileCheck2 className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'إنشاء عرض سعر' : 'Create Quotation'}</span>
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedItem.phone && (
+                    <a
+                      href={buildClientWhatsAppUrl({
+                        phone: selectedItem.phone,
+                        clientName: selectedItem.senderName,
+                        referenceNumber: selectedItem.referenceNumber,
+                        statusLabel: getStatusText(selectedItem.kind, selectedItem.status),
+                        trackingUrl:
+                          selectedItem.kind === 'request' && typeof window !== 'undefined'
+                            ? buildShareUrl({ page: 'track', ref: selectedItem.referenceNumber }, window.location.origin + '/')
+                            : undefined,
+                        isAr,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-[#1EB25A] hover:bg-[#17964B] text-white font-bold flex items-center gap-1.5 whitespace-nowrap shadow-xs"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'واتساب العميل' : 'WhatsApp'}</span>
+                    </a>
+                  )}
+
+                  {selectedItem.kind === 'request' && selectedItem.rawRequest && (
+                    <button
+                      type="button"
+                      onClick={() => onCreateQuotationFromRequest(selectedItem.rawRequest!)}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#149D96] hover:bg-[#0F7F7A] text-white font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
+                    >
+                      <FileCheck2 className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'إنشاء عرض سعر' : 'Create Quotation'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Email Subject & Timestamp Block */}
               <div className="p-5 sm:p-6 space-y-4">
+                {selectedItem.kind === 'request' && selectedItem.rawRequest?.clientFeedback && (
+                  <div
+                    className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                      selectedItem.rawRequest.clientFeedback.action === 'Approved'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700/50 text-emerald-900 dark:text-emerald-200'
+                        : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/50 text-amber-900 dark:text-amber-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-bold">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>
+                        {selectedItem.rawRequest.clientFeedback.action === 'Approved'
+                          ? isAr
+                            ? 'قام العميل باعتماد وتعميد عرض السعر عبر بوابة التتبع'
+                            : 'Client Approved Quotation via Tracking Portal'
+                          : isAr
+                          ? 'طلب العميل مراجعة / تعديل عرض السعر'
+                          : 'Client Requested Quotation Revision'}
+                      </span>
+                    </div>
+                    {selectedItem.rawRequest.clientFeedback.note && (
+                      <span className="text-[11px] font-medium" dir="auto">
+                        {selectedItem.rawRequest.clientFeedback.note}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
@@ -931,6 +1106,22 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
                       <span className="font-semibold text-[#149D96]">
                         {getStatusText(selectedItem.kind, selectedItem.status)}
                       </span>
+                      {selectedItem.rawRequest?.sourceChannel && selectedItem.rawRequest.sourceChannel !== 'website' && (
+                        <>
+                          <span className="text-slate-400">·</span>
+                          <span className="uppercase text-[10px] font-bold text-slate-500">
+                            {selectedItem.rawRequest.sourceChannel}
+                          </span>
+                        </>
+                      )}
+                      {selectedItem.followUpAt && (
+                        <>
+                          <span className="text-slate-400">·</span>
+                          <span className="text-amber-600 dark:text-amber-300 font-semibold">
+                            {isAr ? `متابعة: ${selectedItem.followUpAt}` : `Follow-up: ${selectedItem.followUpAt}`}
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <h3 className="text-base sm:text-lg font-extrabold text-[#101C2C] dark:text-white leading-snug">
@@ -1123,39 +1314,87 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
                       <span>{isAr ? 'المرفقات والوثائق المرفوعة' : 'Uploaded Attachments'}</span>
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {(selectedItem.rawRequest?.attachments || selectedItem.rawSupplier?.documents || []).map((att) => (
-                        <div
-                          key={att.id}
-                          className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56]"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-mono text-[11px] font-semibold block truncate text-slate-800 dark:text-slate-200">
-                              {att.fileName}
-                            </span>
-                            <span className="font-mono text-[10px] text-slate-400">
-                              {Math.max(1, Math.round((att.fileSize || 0) / 1024))} KB
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onDownloadAttachment(att.id, att.fileName, att.downloadUrl)}
-                            className="px-2.5 py-1.5 rounded bg-[#2877B8] hover:bg-[#1F649E] text-white font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+                      {(selectedItem.rawRequest?.attachments || selectedItem.rawSupplier?.documents || []).map((att) => {
+                        const lowerName = (att.fileName || '').toLowerCase();
+                        const canPreview =
+                          lowerName.endsWith('.pdf') ||
+                          lowerName.endsWith('.png') ||
+                          lowerName.endsWith('.jpg') ||
+                          lowerName.endsWith('.jpeg') ||
+                          lowerName.endsWith('.webp');
+                        return (
+                          <div
+                            key={att.id}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56]"
                           >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>{isAr ? 'تنزيل' : 'Download'}</span>
-                          </button>
-                        </div>
-                      ))}
+                            <div className="min-w-0">
+                              <span className="font-mono text-[11px] font-semibold block truncate text-slate-800 dark:text-slate-200">
+                                {att.fileName}
+                              </span>
+                              <span className="font-mono text-[10px] text-slate-400">
+                                {Math.max(1, Math.round((att.fileSize || 0) / 1024))} KB
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {canPreview && (
+                                <button
+                                  type="button"
+                                  disabled={loadingPreviewId === att.id}
+                                  onClick={() =>
+                                    handlePreviewAttachment(
+                                      att.id,
+                                      att.fileName,
+                                      (att as any).fileType,
+                                      att.downloadUrl
+                                    )
+                                  }
+                                  className="px-2 py-1.5 rounded border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] hover:border-[#2877B8] text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1 cursor-pointer"
+                                  title={isAr ? 'معاينة داخلية' : 'Preview'}
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-[#2877B8]" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => onDownloadAttachment(att.id, att.fileName, att.downloadUrl)}
+                                className="px-2.5 py-1.5 rounded bg-[#2877B8] hover:bg-[#1F649E] text-white font-semibold flex items-center gap-1 cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{isAr ? 'تنزيل' : 'Download'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
-                {/* Workflow Control & Notes Form */}
+                {/* Blind Supplier RFQ & Margin Calculator inside Request Reading Pane */}
+                {selectedItem.kind === 'request' && selectedItem.rawRequest && (
+                  <InboxDealWorkspace
+                    isAr={isAr}
+                    request={selectedItem.rawRequest}
+                    serviceTitle={selectedItem.categoryLabel}
+                    suppliers={suppliers}
+                    linkedQuote={quotations.find((q) => q.requestId === selectedItem.id) || null}
+                    onSaveDealData={async (patch) => {
+                      const ok = await patchInboxFlags(selectedItem, patch);
+                      if (ok) {
+                        onNotification(isAr ? 'تم حفظ بيانات التسعير والتكاليف بنجاح.' : 'Deal RFQ & cost data saved.');
+                      }
+                      return ok;
+                    }}
+                    onCreatePurchaseOrder={onCreatePurchaseOrderFromRequest}
+                  />
+                )}
+
+                {/* Workflow Control, Follow-up Reminder & Notes Form */}
                 <div className="p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#101C2C] border border-[#E3E8ED] dark:border-[#243A56] space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-[#101C2C] dark:text-white flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-[#149D96]" />
-                      <span>{isAr ? 'تحديث الحالة والملاحظات الداخلية' : 'Workflow Status & Internal Notes'}</span>
+                      <span>{isAr ? 'تحديث الحالة والملاحظات وتذكير المتابعة' : 'Workflow Status, Follow-up & Notes'}</span>
                     </span>
                   </div>
 
@@ -1203,6 +1442,34 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
                       />
                     </div>
                   </div>
+
+                  {selectedItem.kind === 'request' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-1">
+                          {isAr ? 'جدولة تذكير متابعة (Follow-up)' : 'Follow-up Reminder Date'}
+                        </label>
+                        <input
+                          type="date"
+                          value={editFollowUpAt}
+                          onChange={(e) => setEditFollowUpAt(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D] font-mono"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] text-slate-500 mb-1">
+                          {isAr ? 'سبب / ملاحظة التذكير' : 'Follow-up Note'}
+                        </label>
+                        <input
+                          type="text"
+                          value={editFollowUpNote}
+                          onChange={(e) => setEditFollowUpNote(e.target.value)}
+                          placeholder={isAr ? 'مثال: الاتصال بالعميل لتأكيد عرض السعر...' : 'e.g. Call client to confirm quote...'}
+                          className="w-full px-3 py-2 rounded-lg border border-[#E3E8ED] dark:border-[#243A56] bg-white dark:bg-[#17283D]"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                     <button
@@ -1254,6 +1521,52 @@ export const InternalInbox: React.FC<InternalInboxProps> = ({
           )}
         </div>
       </div>
+
+      {/* Manual Request Intake Modal */}
+      {showManualModal && (
+        <ManualRequestModal
+          isAr={isAr}
+          services={services}
+          getAuthHeaders={getAuthHeaders}
+          onClose={() => setShowManualModal(false)}
+          onNotification={onNotification}
+          onCreated={async (newId) => {
+            setShowManualModal(false);
+            await onRefresh();
+            setFolder('all');
+            setSelectedUid(`request:${newId}`);
+          }}
+        />
+      )}
+
+      {/* Inline Attachment Preview Modal */}
+      {previewAttachment && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl bg-white dark:bg-[#17283D] rounded-2xl shadow-2xl border border-[#E3E8ED] dark:border-[#243A56] overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3.5 bg-[#101C2C] text-white flex items-center justify-between">
+              <span className="font-mono text-xs font-bold truncate">{previewAttachment.fileName}</span>
+              <button type="button" onClick={closePreviewAttachment} className="p-1 text-slate-300 hover:text-white cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 bg-slate-100 dark:bg-[#0D1624] p-4 overflow-auto flex items-center justify-center min-h-[380px]">
+              {previewAttachment.fileType.startsWith('image/') ? (
+                <img
+                  src={previewAttachment.blobUrl}
+                  alt={previewAttachment.fileName}
+                  className="max-w-full max-h-[75vh] rounded shadow"
+                />
+              ) : (
+                <iframe
+                  src={previewAttachment.blobUrl}
+                  title={previewAttachment.fileName}
+                  className="w-full h-[75vh] rounded bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

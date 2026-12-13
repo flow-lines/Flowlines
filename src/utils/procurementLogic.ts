@@ -53,7 +53,10 @@ export type RequestStatus =
  * Generates a standard FLOW LINES reference code.
  * Example: FL-REQ-202611-8421
  */
-export function generateReferenceNumber(prefix: 'REQ' | 'QT' | 'SUP' | 'INV', randomSuffix?: string): string {
+export function generateReferenceNumber(
+  prefix: 'REQ' | 'QT' | 'SUP' | 'INV' | 'PO' | 'RCP' | 'LTR' | 'SHP' | 'EXP',
+  randomSuffix?: string
+): string {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');

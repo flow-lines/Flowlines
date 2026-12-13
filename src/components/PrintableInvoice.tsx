@@ -1,16 +1,20 @@
 import React from 'react';
-import { InvoiceRecord } from '../types';
+import { createPortal } from 'react-dom';
+import { InvoiceRecord, CompanySettings } from '../types';
 import { formatCurrency } from '../utils/procurementLogic';
 import { Printer, X, ShieldCheck } from 'lucide-react';
+import { DocumentQrBadge } from './DocumentQrBadge';
 
 interface PrintableInvoiceProps {
   invoice: InvoiceRecord;
+  settings?: CompanySettings | null;
   onClose: () => void;
   lang?: 'ar' | 'en';
 }
 
 export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
   invoice,
+  settings,
   onClose,
   lang = 'ar',
 }) => {
@@ -22,10 +26,10 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
     window.print();
   };
 
-  return (
+  const modalContent = (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-hidden"
+      className="printable-overlay fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-hidden"
     >
       <div className="relative w-full max-w-4xl max-h-[90vh] bg-white text-[#17212B] rounded-lg shadow-2xl border border-gray-200 overflow-hidden flex flex-col printable-document">
         {/* Top Action Bar (Hidden when printing) */}
@@ -184,6 +188,14 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
                     ? 'يرجى سداد المستحقات قبل تاريخ الاستحقاق وتزويد مكتب المالية بمرجع التحويل الرسمي.'
                     : 'Please remit payment by the stated due date and share the bank transfer reference with FLOW LINES finance.')}
               </p>
+              {settings?.bankDetails && (
+                <div className="bg-[#F6F8FA] p-3 rounded border border-[#2877B8]/30 text-[11px]">
+                  <span className="font-bold text-[#101C2C] block mb-1">
+                    {isAr ? 'بيانات الحساب البنكي للتحويل:' : 'Official Bank Settlement Details:'}
+                  </span>
+                  <p className="text-gray-700 whitespace-pre-line font-mono">{settings.bankDetails}</p>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-[11px] text-gray-500">
                 <ShieldCheck className="w-4 h-4 text-[#149D96]" />
                 <span>
@@ -230,12 +242,19 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
             </div>
           </div>
 
-          {/* Signatures */}
-          <div className="grid grid-cols-2 gap-12 mt-14 pt-8 border-t border-gray-300 text-xs text-gray-600">
+          <div className="mt-8 flex justify-end">
+            <DocumentQrBadge docCode={invoice.invoiceNumber} lang={lang} size={68} />
+          </div>
+
+          {/* Signatures & Official Seal */}
+          <div className="grid grid-cols-2 gap-12 mt-8 pt-8 border-t border-gray-300 text-xs text-gray-600 items-end">
             <div>
-              <p className="font-semibold text-gray-800 mb-8">
+              <p className="font-semibold text-gray-800 mb-5">
                 {isAr ? 'اعتماد الإدارة المالية والتنفيذية — فلو لاينز:' : 'FLOW LINES Executive & Finance Authorization:'}
               </p>
+              <div className="inline-block border-2 border-dashed border-[#2877B8]/50 rounded-lg px-3 py-1.5 mb-4 text-[10px] font-bold text-[#101C2C]">
+                {settings?.officialSealText || 'FLOW LINES — ADEN HQ OFFICIAL SEAL'}
+              </div>
               <div className="border-b border-gray-400 w-52 mb-1"></div>
               <p className="text-[11px] font-bold text-gray-800">
                 {isAr ? 'سليم العبسي — المدير التنفيذي (CEO)' : 'Saleem Alabsi — Chief Executive Officer (CEO)'}
@@ -254,4 +273,6 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

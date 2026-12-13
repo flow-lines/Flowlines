@@ -29,7 +29,8 @@ export const BottomAppBar: React.FC<BottomAppBarProps> = ({ currentPage, onNavig
       <div className="max-w-3xl mx-auto h-[calc(100%-2px)] px-2 sm:px-6 grid grid-cols-5 items-center gap-1">
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = currentPage === item.id;
+          const isActive =
+            currentPage === item.id || (item.id === 'services' && currentPage === 'service');
 
           if (item.primary) {
             return (

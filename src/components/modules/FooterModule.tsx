@@ -89,7 +89,7 @@ export const FooterModule: React.FC<FooterModuleProps> = ({ settings, onNavigate
                 <li key={id}>
                   <button
                     type="button"
-                    onClick={() => onNavigate('services', id)}
+                    onClick={() => onNavigate('service', id)}
                     className="hover:text-white transition-colors cursor-pointer text-start"
                   >
                     {getServiceTitle(id, language)}
@@ -109,7 +109,7 @@ export const FooterModule: React.FC<FooterModuleProps> = ({ settings, onNavigate
                 <li key={id}>
                   <button
                     type="button"
-                    onClick={() => onNavigate('services', id)}
+                    onClick={() => onNavigate('service', id)}
                     className="hover:text-white transition-colors cursor-pointer text-start"
                   >
                     {getServiceTitle(id, language)}
@@ -194,6 +194,9 @@ export const FooterModule: React.FC<FooterModuleProps> = ({ settings, onNavigate
             </button>
             <button type="button" onClick={() => onNavigate('track')} className="hover:text-sky-300 cursor-pointer">
               {t('nav.track')}
+            </button>
+            <button type="button" onClick={() => onNavigate('verify')} className="hover:text-sky-300 cursor-pointer">
+              {language === 'ar' ? 'التحقق من مستند' : 'Verify Document'}
             </button>
             <button type="button" onClick={() => onNavigate('admin')} className="hover:text-amber-300 cursor-pointer text-amber-400">
               {t('nav.admin')}

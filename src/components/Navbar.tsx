@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { LanguageSwitcher, ThemeToggleButton, SpectrumHairline } from './FlowLinesMotif';
+import { PWAInstallButton } from './PWAInstallButton';
 import { shareOrCopyUrl } from '../utils/shareUtils';
 import {
   FileText,
@@ -78,7 +79,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
         {/* Desktop Navigation Links */}
         <nav className="hidden lg:flex items-center gap-1">
           {navLinks.map((link) => {
-            const isActive = currentPage === link.id;
+            const isActive =
+              currentPage === link.id || (link.id === 'services' && currentPage === 'service');
             return (
               <button
                 key={link.id}
@@ -219,6 +221,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
               <FileText className="w-4 h-4" />
               <span>{t('cta.requestQuote')}</span>
             </button>
+
+            <PWAInstallButton
+              isAr={language === 'ar'}
+              className="mt-1 w-full py-2.5 rounded-md text-xs font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-sky-200 flex items-center justify-center gap-2 cursor-pointer"
+            />
           </nav>
         </div>
       )}

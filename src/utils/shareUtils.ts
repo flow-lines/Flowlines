@@ -2,11 +2,13 @@ export const VALID_APP_PAGES = [
   'home',
   'about',
   'services',
+  'service',
   'workflow',
   'suppliers',
   'contact',
   'quote',
   'track',
+  'verify',
   'privacy',
   'admin',
 ] as const;
@@ -17,6 +19,7 @@ export interface ParsedRouteState {
   page: AppPageId;
   serviceId?: string;
   ref?: string;
+  doc?: string;
 }
 
 export function isValidAppPage(val: string | null | undefined): val is AppPageId {
@@ -31,16 +34,18 @@ export function parseNavigationParams(search: string): ParsedRouteState {
 
   const rawService = params.get('service')?.trim();
   const rawRef = params.get('ref')?.trim();
+  const rawDoc = params.get('doc')?.trim();
 
   return {
     page,
     serviceId: rawService ? rawService.slice(0, 80) : undefined,
     ref: rawRef ? rawRef.slice(0, 60) : undefined,
+    ...(rawDoc ? { doc: rawDoc.slice(0, 60) } : {}),
   };
 }
 
 export function buildShareUrl(
-  route: { page?: string; service?: string; ref?: string },
+  route: { page?: string; service?: string; ref?: string; doc?: string },
   baseHref = 'https://flowlines.pro/'
 ): string {
   const url = new URL(baseHref);
@@ -55,6 +60,9 @@ export function buildShareUrl(
   }
   if (route.ref) {
     url.searchParams.set('ref', route.ref.trim());
+  }
+  if (route.doc) {
+    url.searchParams.set('doc', route.doc.trim());
   }
 
   return url.toString();
